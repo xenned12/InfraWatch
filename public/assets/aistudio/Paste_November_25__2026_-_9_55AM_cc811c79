@@ -1,0 +1,3741 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Camera,
+  MapPin,
+  ShieldCheck,
+  AlertTriangle,
+  CheckCircle2,
+  Building2,
+  Phone,
+  Mail,
+  User,
+  Navigation,
+  RefreshCw,
+  Wifi,
+  WifiOff,
+  ChevronDown,
+  Search,
+  Clock,
+  FileText,
+  SlidersHorizontal,
+  ArrowRight,
+  ExternalLink,
+  X,
+  Check,
+  Layers,
+  HardHat,
+  Smartphone,
+  Monitor,
+  Compass,
+  Info,
+  Eye,
+  Download,
+  FileSpreadsheet
+} from 'lucide-react';
+
+// ============================================================================
+// 1. NATIONWIDE PHILIPPINE DPWH REGIONAL & DEO ROUTING DATABASE (ALL 17 REGIONS)
+// ============================================================================
+
+const DPWH_REGIONS = [
+  { id: 'NCR', code: 'NCR', name: 'NCR — National Capital Region', island: 'Luzon', mapCenter: { x: 46, y: 42, zoom: 2.6 } },
+  { id: 'CAR', code: 'CAR', name: 'CAR — Cordillera Administrative Region', island: 'Luzon', mapCenter: { x: 45, y: 21, zoom: 2.3 } },
+  { id: 'R1', code: 'R01', name: 'Region I — Ilocos Region', island: 'Luzon', mapCenter: { x: 40, y: 22, zoom: 2.2 } },
+  { id: 'R2', code: 'R02', name: 'Region II — Cagayan Valley', island: 'Luzon', mapCenter: { x: 51, y: 18, zoom: 2.0 } },
+  { id: 'R3', code: 'R03', name: 'Region III — Central Luzon', island: 'Luzon', mapCenter: { x: 43, y: 35, zoom: 2.3 } },
+  { id: 'R4A', code: 'R4A', name: 'Region IV-A — CALABARZON', island: 'Luzon', mapCenter: { x: 48, y: 46, zoom: 2.3 } },
+  { id: 'R4B', code: 'R4B', name: 'Region IV-B — MIMAROPA', island: 'Luzon', mapCenter: { x: 41, y: 57, zoom: 1.9 } },
+  { id: 'R5', code: 'R05', name: 'Region V — Bicol Region', island: 'Luzon', mapCenter: { x: 61, y: 50, zoom: 2.1 } },
+  { id: 'R6', code: 'R06', name: 'Region VI — Western Visayas', island: 'Visayas', mapCenter: { x: 55, y: 63, zoom: 2.3 } },
+  { id: 'R7', code: 'R07', name: 'Region VII — Central Visayas', island: 'Visayas', mapCenter: { x: 64, y: 68, zoom: 2.3 } },
+  { id: 'R8', code: 'R08', name: 'Region VIII — Eastern Visayas', island: 'Visayas', mapCenter: { x: 73, y: 62, zoom: 2.2 } },
+  { id: 'R9', code: 'R09', name: 'Region IX — Zamboanga Peninsula', island: 'Mindanao', mapCenter: { x: 55, y: 82, zoom: 2.2 } },
+  { id: 'R10', code: 'R10', name: 'Region X — Northern Mindanao', island: 'Mindanao', mapCenter: { x: 68, y: 80, zoom: 2.3 } },
+  { id: 'R11', code: 'R11', name: 'Region XI — Davao Region', island: 'Mindanao', mapCenter: { x: 76, y: 85, zoom: 2.2 } },
+  { id: 'R12', code: 'R12', name: 'Region XII — SOCCSKSARGEN', island: 'Mindanao', mapCenter: { x: 69, y: 89, zoom: 2.3 } },
+  { id: 'R13', code: 'R13', name: 'Region XIII — Caraga', island: 'Mindanao', mapCenter: { x: 77, y: 76, zoom: 2.2 } },
+  { id: 'BARMM', code: 'MPW', name: 'BARMM — Ministry of Public Works', island: 'Mindanao', mapCenter: { x: 62, y: 87, zoom: 2.2 } }
+];
+
+const DPWH_DISTRICTS = [
+  // REGION III — CENTRAL LUZON (ZAMBALES & NEIGHBORING PROVINCES)
+  {
+    id: 'R3-ZAM-2',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Zambales 2nd District Engineering Office (Iba)',
+    shortName: 'Zambales 2nd DEO (Iba)',
+    hq: 'Palanginan, Iba, Zambales',
+    code: 'R3-Z2',
+    lat: 15.3274,
+    lng: 119.9781,
+    municipalities: ['Iba', 'Botolan', 'Cabangan', 'Candelaria', 'Masinloc', 'Palauig', 'Santa Cruz']
+  },
+  {
+    id: 'R3-ZAM-1',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Zambales 1st District Engineering Office (Castillejos)',
+    shortName: 'Zambales 1st DEO (Castillejos)',
+    hq: 'Balaybay, Castillejos, Zambales',
+    code: 'R3-Z1',
+    lat: 14.9312,
+    lng: 120.1995,
+    municipalities: ['Castillejos', 'San Antonio', 'San Felipe', 'San Marcelino', 'San Narciso', 'Subic', 'Olongapo City']
+  },
+  {
+    id: 'R3-PAM-1',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Pampanga 1st District Engineering Office (San Fernando)',
+    shortName: 'Pampanga 1st DEO',
+    hq: 'Sindalan, City of San Fernando, Pampanga',
+    code: 'R3-P1',
+    lat: 15.0343,
+    lng: 120.6844,
+    municipalities: ['City of San Fernando', 'Angeles City', 'Mexico', 'Arayat', 'Magalang', 'San Fernando']
+  },
+  {
+    id: 'R3-BAT-2',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Bataan 2nd District Engineering Office (Balanga)',
+    shortName: 'Bataan 2nd DEO',
+    hq: 'Vicarville Subd., Balanga City, Bataan',
+    code: 'R3-B2',
+    lat: 14.676,
+    lng: 120.5363,
+    municipalities: ['Balanga City', 'Pilar', 'Orion', 'Limay', 'Mariveles', 'Bagac']
+  },
+  {
+    id: 'R3-BUL-1',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Bulacan 1st District Engineering Office (Malolos)',
+    shortName: 'Bulacan 1st DEO',
+    hq: 'Tikay, City of Malolos, Bulacan',
+    code: 'R3-BU1',
+    lat: 14.8433,
+    lng: 120.8114,
+    municipalities: ['City of Malolos', 'Malolos', 'Calumpit', 'Hagonoy', 'Plaridel', 'Pulilan']
+  },
+  {
+    id: 'R3-NUE-2',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Nueva Ecija 2nd District Engineering Office (Cabanatuan)',
+    shortName: 'Nueva Ecija 2nd DEO',
+    hq: 'San Isidro, Cabanatuan City, Nueva Ecija',
+    code: 'R3-N2',
+    lat: 15.4865,
+    lng: 120.9734,
+    municipalities: ['Cabanatuan City', 'San Jose City', 'Gapan City', 'Santa Rosa']
+  },
+  {
+    id: 'R3-TAR-1',
+    regionId: 'R3',
+    region: 'Region III — Central Luzon',
+    name: 'Tarlac 1st District Engineering Office (Tarlac City)',
+    shortName: 'Tarlac 1st DEO',
+    hq: 'Parsolingan, Gerona, Tarlac',
+    code: 'R3-T1',
+    lat: 15.4755,
+    lng: 120.5963,
+    municipalities: ['Tarlac City', 'Gerona', 'Paniqui', 'Camiling', 'Moncada']
+  },
+
+  // NCR — NATIONAL CAPITAL REGION
+  {
+    id: 'NCR-QC-1',
+    regionId: 'NCR',
+    region: 'NCR — National Capital Region',
+    name: 'Quezon City 1st District Engineering Office',
+    shortName: 'Quezon City 1st DEO',
+    hq: 'Sta. Catalina St., Brgy. Holy Spirit, Quezon City',
+    code: 'NCR-QC1',
+    lat: 14.676,
+    lng: 121.0437,
+    municipalities: ['Quezon City', 'Novaliches', 'Fairview', 'Commonwealth', 'Diliman']
+  },
+  {
+    id: 'NCR-MNL-N',
+    regionId: 'NCR',
+    region: 'NCR — National Capital Region',
+    name: 'North Manila District Engineering Office',
+    shortName: 'North Manila DEO',
+    hq: 'Nagtahan, Sta. Mesa, Manila',
+    code: 'NCR-MNL',
+    lat: 14.5995,
+    lng: 120.9842,
+    municipalities: ['Manila', 'Tondo', 'Binondo', 'Sampaloc', 'Sta. Cruz Manila']
+  },
+  {
+    id: 'NCR-MM-1',
+    regionId: 'NCR',
+    region: 'NCR — National Capital Region',
+    name: 'Metro Manila 1st District Engineering Office (Pasig/Taguig)',
+    shortName: 'Metro Manila 1st DEO',
+    hq: 'West Bank Road, Manggahan Floodway, Pasig City',
+    code: 'NCR-MM1',
+    lat: 14.5764,
+    lng: 121.0851,
+    municipalities: ['Pasig City', 'Taguig City', 'Mandaluyong City', 'San Juan City', 'Pateros']
+  },
+
+  // CAR — CORDILLERA ADMINISTRATIVE REGION
+  {
+    id: 'CAR-BAG',
+    regionId: 'CAR',
+    region: 'CAR — Cordillera Administrative Region',
+    name: 'Baguio City District Engineering Office',
+    shortName: 'Baguio City DEO',
+    hq: 'Engineer’s Hill, Baguio City, Benguet',
+    code: 'CAR-BAG',
+    lat: 16.4023,
+    lng: 120.596,
+    municipalities: ['Baguio City', 'Baguio', 'La Trinidad', 'Itogon', 'Tuba']
+  },
+  {
+    id: 'CAR-KLA',
+    regionId: 'CAR',
+    region: 'CAR — Cordillera Administrative Region',
+    name: 'Lower Kalinga District Engineering Office (Tabuk)',
+    shortName: 'Lower Kalinga DEO',
+    hq: 'Bulanao, Tabuk City, Kalinga',
+    code: 'CAR-KLA',
+    lat: 17.4485,
+    lng: 121.4443,
+    municipalities: ['Tabuk City', 'Pinukpuk', 'Rizal Kalinga']
+  },
+
+  // REGION I — ILOCOS REGION
+  {
+    id: 'R1-ILN-1',
+    regionId: 'R1',
+    region: 'Region I — Ilocos Region',
+    name: 'Ilocos Norte 1st District Engineering Office (Laoag)',
+    shortName: 'Ilocos Norte 1st DEO',
+    hq: 'Airport Avenue, Brgy. Cavit, Laoag City',
+    code: 'R1-IN1',
+    lat: 18.196,
+    lng: 120.5927,
+    municipalities: ['Laoag City', 'Bacarra', 'Pasuquin', 'Burgos', 'Bangui', 'Pagudpud']
+  },
+  {
+    id: 'R1-PAN-2',
+    regionId: 'R1',
+    region: 'Region I — Ilocos Region',
+    name: 'Pangasinan 2nd District Engineering Office (Lingayen)',
+    shortName: 'Pangasinan 2nd DEO',
+    hq: 'Alvear St., Lingayen, Pangasinan',
+    code: 'R1-PG2',
+    lat: 16.0217,
+    lng: 120.2319,
+    municipalities: ['Lingayen', 'Dagupan City', 'Binmaley', 'Bugallon', 'Mangaldan']
+  },
+
+  // REGION II — CAGAYAN VALLEY
+  {
+    id: 'R2-CAG-3',
+    regionId: 'R2',
+    region: 'Region II — Cagayan Valley',
+    name: 'Cagayan 3rd District Engineering Office (Tuguegarao)',
+    shortName: 'Cagayan 3rd DEO',
+    hq: 'Nursery Compound, Tuguegarao City, Cagayan',
+    code: 'R2-CG3',
+    lat: 17.6132,
+    lng: 121.727,
+    municipalities: ['Tuguegarao City', 'Peñablanca', 'Solana', 'Enrile', 'Iguig']
+  },
+  {
+    id: 'R2-ISA-1',
+    regionId: 'R2',
+    region: 'Region II — Cagayan Valley',
+    name: 'Isabela 1st District Engineering Office (Ilagan)',
+    shortName: 'Isabela 1st DEO',
+    hq: 'Osmeña, City of Ilagan, Isabela',
+    code: 'R2-IS1',
+    lat: 17.1485,
+    lng: 121.8892,
+    municipalities: ['City of Ilagan', 'Tumauini', 'Cabagan', 'Santa Maria Isabela']
+  },
+
+  // REGION IV-A — CALABARZON
+  {
+    id: 'R4A-BAT-2',
+    regionId: 'R4A',
+    region: 'Region IV-A — CALABARZON',
+    name: 'Batangas 2nd District Engineering Office (Batangas City)',
+    shortName: 'Batangas 2nd DEO',
+    hq: 'Kumintang Ilaya, Batangas City, Batangas',
+    code: 'R4A-BT2',
+    lat: 13.7565,
+    lng: 121.0583,
+    municipalities: ['Batangas City', 'Bauan', 'San Pascual', 'Mabini', 'Lobo']
+  },
+  {
+    id: 'R4A-CAV-1',
+    regionId: 'R4A',
+    region: 'Region IV-A — CALABARZON',
+    name: 'Cavite 1st District Engineering Office (Trece Martires)',
+    shortName: 'Cavite 1st DEO',
+    hq: 'Brgy. De Ocampo, Trece Martires City, Cavite',
+    code: 'R4A-CV1',
+    lat: 14.282,
+    lng: 120.8675,
+    municipalities: ['Trece Martires City', 'Cavite City', 'Noveleta', 'Rosario', 'Tanza', 'General Trias']
+  },
+  {
+    id: 'R4A-LAG-2',
+    regionId: 'R4A',
+    region: 'Region IV-A — CALABARZON',
+    name: 'Laguna 2nd District Engineering Office (Los Baños)',
+    shortName: 'Laguna 2nd DEO',
+    hq: 'Brgy. Bambang, Los Baños, Laguna',
+    code: 'R4A-LG2',
+    lat: 14.1703,
+    lng: 121.2436,
+    municipalities: ['Los Baños', 'Calamba City', 'Cabuyao City', 'Bay', 'Biñan City']
+  },
+
+  // REGION IV-B — MIMAROPA
+  {
+    id: 'R4B-PAL-3',
+    regionId: 'R4B',
+    region: 'Region IV-B — MIMAROPA',
+    name: 'Palawan 3rd District Engineering Office (Puerto Princesa)',
+    shortName: 'Palawan 3rd DEO',
+    hq: 'Puerto Princesa City, Palawan',
+    code: 'R4B-PL3',
+    lat: 9.7392,
+    lng: 118.7353,
+    municipalities: ['Puerto Princesa City', 'Aborlan']
+  },
+  {
+    id: 'R4B-ORM',
+    regionId: 'R4B',
+    region: 'Region IV-B — MIMAROPA',
+    name: 'Mindoro Oriental District Engineering Office (Calapan)',
+    shortName: 'Mindoro Oriental DEO',
+    hq: 'Masipit, Calapan City, Oriental Mindoro',
+    code: 'R4B-OM1',
+    lat: 13.4117,
+    lng: 121.1803,
+    municipalities: ['Calapan City', 'Puerto Galera', 'Naujan', 'Victoria']
+  },
+
+  // REGION V — BICOL REGION
+  {
+    id: 'R5-ALB-2',
+    regionId: 'R5',
+    region: 'Region V — Bicol Region',
+    name: 'Albay 2nd District Engineering Office (Legazpi)',
+    shortName: 'Albay 2nd DEO',
+    hq: 'Airport Site, Legazpi City, Albay',
+    code: 'R5-AL2',
+    lat: 13.1391,
+    lng: 123.7438,
+    municipalities: ['Legazpi City', 'Daraga', 'Camalig', 'Manito', 'Rapu-Rapu']
+  },
+  {
+    id: 'R5-CAS-3',
+    regionId: 'R5',
+    region: 'Region V — Bicol Region',
+    name: 'Camarines Sur 3rd District Engineering Office (Naga)',
+    shortName: 'Camarines Sur 3rd DEO',
+    hq: 'Baras, Canaman, Camarines Sur',
+    code: 'R5-CS3',
+    lat: 13.6218,
+    lng: 123.1948,
+    municipalities: ['Naga City', 'Canaman', 'Camaligan', 'Magarao', 'Pili']
+  },
+
+  // REGION VI — WESTERN VISAYAS
+  {
+    id: 'R6-ILO-C',
+    regionId: 'R6',
+    region: 'Region VI — Western Visayas',
+    name: 'Iloilo City District Engineering Office',
+    shortName: 'Iloilo City DEO',
+    hq: 'Fort San Pedro Road, Iloilo City',
+    code: 'R6-ILC',
+    lat: 10.7202,
+    lng: 122.5621,
+    municipalities: ['Iloilo City', 'Jaro', 'Mandurriao', 'Molo', 'La Paz Iloilo']
+  },
+  {
+    id: 'R6-NEG-C',
+    regionId: 'R6',
+    region: 'Region VI — Western Visayas',
+    name: 'Bacolod City District Engineering Office',
+    shortName: 'Bacolod City DEO',
+    hq: 'Zardonyx St., Brgy. Taculing, Bacolod City',
+    code: 'R6-BCD',
+    lat: 10.6765,
+    lng: 122.9509,
+    municipalities: ['Bacolod City', 'Talisay City Negros', 'Silay City']
+  },
+
+  // REGION VII — CENTRAL VISAYAS
+  {
+    id: 'R7-CEB-C',
+    regionId: 'R7',
+    region: 'Region VII — Central Visayas',
+    name: 'Cebu City District Engineering Office',
+    shortName: 'Cebu City DEO',
+    hq: 'V. Sotto St., Pier 3 Area, Cebu City',
+    code: 'R7-CEB',
+    lat: 10.3157,
+    lng: 123.8854,
+    municipalities: ['Cebu City', 'Mandaue City', 'Lapu-Lapu City', 'Talisay City Cebu']
+  },
+  {
+    id: 'R7-BOH-1',
+    regionId: 'R7',
+    region: 'Region VII — Central Visayas',
+    name: 'Bohol 1st District Engineering Office (Tagbilaran)',
+    shortName: 'Bohol 1st DEO',
+    hq: 'Dao District, Tagbilaran City, Bohol',
+    code: 'R7-BH1',
+    lat: 9.65,
+    lng: 123.85,
+    municipalities: ['Tagbilaran City', 'Panglao', 'Dauis', 'Baclayon']
+  },
+
+  // REGION VIII — EASTERN VISAYAS
+  {
+    id: 'R8-LEY-1',
+    regionId: 'R8',
+    region: 'Region VIII — Eastern Visayas',
+    name: 'Leyte 1st District Engineering Office (Tacloban)',
+    shortName: 'Leyte 1st DEO',
+    hq: 'Pawing, Palo, Leyte',
+    code: 'R8-LY1',
+    lat: 11.2543,
+    lng: 125.0045,
+    municipalities: ['Tacloban City', 'Palo', 'Tanauan', 'Tolosa', 'Santa Fe Leyte']
+  },
+  {
+    id: 'R8-SAM-2',
+    regionId: 'R8',
+    region: 'Region VIII — Eastern Visayas',
+    name: 'Samar 2nd District Engineering Office (Catbalogan)',
+    shortName: 'Samar 2nd DEO',
+    hq: 'Brgy. Guindapunan, Catbalogan City, Samar',
+    code: 'R8-SM2',
+    lat: 11.7753,
+    lng: 124.8861,
+    municipalities: ['Catbalogan City', 'Jiabong', 'Motiong', 'Basey']
+  },
+
+  // REGION IX — ZAMBOANGA PENINSULA
+  {
+    id: 'R9-ZAM-C',
+    regionId: 'R9',
+    region: 'Region IX — Zamboanga Peninsula',
+    name: 'Zamboanga City District Engineering Office',
+    shortName: 'Zamboanga City DEO',
+    hq: 'MCLL Highway, Divisoria, Zamboanga City',
+    code: 'R9-ZMC',
+    lat: 6.9214,
+    lng: 122.079,
+    municipalities: ['Zamboanga City', 'Tetuan', 'Divisoria Zamboanga']
+  },
+  {
+    id: 'R9-ZDN-1',
+    regionId: 'R9',
+    region: 'Region IX — Zamboanga Peninsula',
+    name: 'Zamboanga del Norte 1st DEO (Dipolog)',
+    shortName: 'Zamboanga del Norte 1st DEO',
+    hq: 'Sta. Isabel, Dipolog City, Zamboanga del Norte',
+    code: 'R9-ZN1',
+    lat: 8.5872,
+    lng: 123.3409,
+    municipalities: ['Dipolog City', 'Dapitan City', 'Polanco', 'Katipunan']
+  },
+
+  // REGION X — NORTHERN MINDANAO
+  {
+    id: 'R10-CDO-1',
+    regionId: 'R10',
+    region: 'Region X — Northern Mindanao',
+    name: 'Cagayan de Oro City 1st District Engineering Office',
+    shortName: 'Cagayan de Oro 1st DEO',
+    hq: '10th-2nd St., Nazareth, Cagayan de Oro City',
+    code: 'R10-CDO',
+    lat: 8.4542,
+    lng: 124.6319,
+    municipalities: ['Cagayan de Oro City', 'Cagayan de Oro', 'Opol', 'El Salvador']
+  },
+  {
+    id: 'R10-LDN-2',
+    regionId: 'R10',
+    region: 'Region X — Northern Mindanao',
+    name: 'Iligan City District Engineering Office',
+    shortName: 'Iligan City DEO',
+    hq: 'Seminary Drive, Del Carmen, Iligan City',
+    code: 'R10-ILG',
+    lat: 8.228,
+    lng: 124.2452,
+    municipalities: ['Iligan City', 'Linamon', 'Kauswagan']
+  },
+
+  // REGION XI — DAVAO REGION
+  {
+    id: 'R11-DVO-C',
+    regionId: 'R11',
+    region: 'Region XI — Davao Region',
+    name: 'Davao City District Engineering Office',
+    shortName: 'Davao City DEO',
+    hq: 'L. Ma. Guerrero St., Davao City',
+    code: 'R11-DVO',
+    lat: 7.0731,
+    lng: 125.6128,
+    municipalities: ['Davao City', 'Toril', 'Talomo', 'Buhangin', 'Bunawan']
+  },
+  {
+    id: 'R11-DDN',
+    regionId: 'R11',
+    region: 'Region XI — Davao Region',
+    name: 'Davao del Norte District Engineering Office (Tagum)',
+    shortName: 'Davao del Norte DEO',
+    hq: 'Km. 48, Canocotan, Tagum City, Davao del Norte',
+    code: 'R11-DDN',
+    lat: 7.4479,
+    lng: 125.8078,
+    municipalities: ['Tagum City', 'Panabo City', 'Carmen Davao']
+  },
+
+  // REGION XII — SOCCSKSARGEN
+  {
+    id: 'R12-SOC-2',
+    regionId: 'R12',
+    region: 'Region XII — SOCCSKSARGEN',
+    name: 'South Cotabato 2nd District Engineering Office (Koronadal/GenSan)',
+    shortName: 'South Cotabato 2nd DEO',
+    hq: 'Alunan Avenue, Koronadal City, South Cotabato',
+    code: 'R12-SC2',
+    lat: 6.1164,
+    lng: 125.1716,
+    municipalities: ['General Santos City', 'Koronadal City', 'Polomolok', 'Tupi']
+  },
+
+  // REGION XIII — CARAGA
+  {
+    id: 'R13-BUT-C',
+    regionId: 'R13',
+    region: 'Region XIII — Caraga',
+    name: 'Butuan City District Engineering Office',
+    shortName: 'Butuan City DEO',
+    hq: 'R. Palma St., Butuan City, Agusan del Norte',
+    code: 'R13-BUT',
+    lat: 8.9475,
+    lng: 125.5406,
+    municipalities: ['Butuan City', 'Buenavista Agusan', 'Cabadbaran City']
+  },
+  {
+    id: 'R13-SDN-1',
+    regionId: 'R13',
+    region: 'Region XIII — Caraga',
+    name: 'Surigao del Norte 1st District Engineering Office (Surigao City)',
+    shortName: 'Surigao del Norte 1st DEO',
+    hq: 'Gov. Jose C. Sering Rd., Surigao City',
+    code: 'R13-SN1',
+    lat: 9.789,
+    lng: 125.495,
+    municipalities: ['Surigao City', 'Sison', 'Placer']
+  },
+
+  // BARMM — MINISTRY OF PUBLIC WORKS (MPW)
+  {
+    id: 'BARMM-COT',
+    regionId: 'BARMM',
+    region: 'BARMM — Ministry of Public Works',
+    name: 'MPW Cotabato City / Maguindanao del Norte DEO',
+    shortName: 'MPW Cotabato City DEO',
+    hq: 'BARMM Compound, Gov. Gutierrez Ave., Cotabato City',
+    code: 'BARMM-COT',
+    lat: 7.2047,
+    lng: 124.231,
+    municipalities: ['Cotabato City', 'Datu Odin Sinsuat', 'Sultan Kudarat Maguindanao']
+  }
+];
+
+const LOCATION_PRESETS = [
+  // LUZON
+  {
+    id: 'iba',
+    group: 'Region III — Central Luzon',
+    label: 'Iba, Zambales (Provincial Capitol Rd — R3)',
+    municipality: 'Iba',
+    barangay: 'Brgy. Palanginan',
+    province: 'Zambales',
+    lat: 15.3274,
+    lng: 119.9781,
+    mapX: 39,
+    mapY: 34
+  },
+  {
+    id: 'botolan',
+    group: 'Region III — Central Luzon',
+    label: 'Botolan, Zambales (Olongapo-Bugallon Rd — R3)',
+    municipality: 'Botolan',
+    barangay: 'Brgy. Batonlapoc',
+    province: 'Zambales',
+    lat: 15.2889,
+    lng: 120.0242,
+    mapX: 40,
+    mapY: 36
+  },
+  {
+    id: 'subic',
+    group: 'Region III — Central Luzon',
+    label: 'Subic, Zambales (National Hwy — R3)',
+    municipality: 'Subic',
+    barangay: 'Brgy. Matain',
+    province: 'Zambales',
+    lat: 14.8781,
+    lng: 120.2342,
+    mapX: 41,
+    mapY: 39
+  },
+  {
+    id: 'qc',
+    group: 'NCR — Metro Manila',
+    label: 'Quezon City, NCR (Commonwealth Ave — NCR)',
+    municipality: 'Quezon City',
+    barangay: 'Brgy. Holy Spirit',
+    province: 'Metro Manila',
+    lat: 14.676,
+    lng: 121.0437,
+    mapX: 46,
+    mapY: 42
+  },
+  {
+    id: 'baguio',
+    group: 'CAR — Cordillera',
+    label: 'Baguio City, Benguet (Kennon Rd — CAR)',
+    municipality: 'Baguio City',
+    barangay: 'Brgy. Camp 7',
+    province: 'Benguet',
+    lat: 16.4023,
+    lng: 120.596,
+    mapX: 45,
+    mapY: 22
+  },
+  {
+    id: 'laoag',
+    group: 'Region I — Ilocos',
+    label: 'Laoag City, Ilocos Norte (Manila North Rd — R1)',
+    municipality: 'Laoag City',
+    barangay: 'Brgy. Cavit',
+    province: 'Ilocos Norte',
+    lat: 18.196,
+    lng: 120.5927,
+    mapX: 43,
+    mapY: 11
+  },
+  {
+    id: 'tuguegarao',
+    group: 'Region II — Cagayan Valley',
+    label: 'Tuguegarao City, Cagayan (Maharlika Hwy — R2)',
+    municipality: 'Tuguegarao City',
+    barangay: 'Brgy. Pengue-Ruyu',
+    province: 'Cagayan',
+    lat: 17.6132,
+    lng: 121.727,
+    mapX: 52,
+    mapY: 14
+  },
+  {
+    id: 'batangas',
+    group: 'Region IV-A — CALABARZON',
+    label: 'Batangas City, Batangas (STAR Tollway Exit — R4A)',
+    municipality: 'Batangas City',
+    barangay: 'Brgy. Balagtas',
+    province: 'Batangas',
+    lat: 13.7565,
+    lng: 121.0583,
+    mapX: 47,
+    mapY: 48
+  },
+  {
+    id: 'puertoprincesa',
+    group: 'Region IV-B — MIMAROPA',
+    label: 'Puerto Princesa City, Palawan (North Rd — R4B)',
+    municipality: 'Puerto Princesa City',
+    barangay: 'Brgy. San Pedro',
+    province: 'Palawan',
+    lat: 9.7392,
+    lng: 118.7353,
+    mapX: 31,
+    mapY: 67
+  },
+  {
+    id: 'legazpi',
+    group: 'Region V — Bicol Region',
+    label: 'Legazpi City, Albay (Maharlika Hwy — R5)',
+    municipality: 'Legazpi City',
+    barangay: 'Brgy. Rawis',
+    province: 'Albay',
+    lat: 13.1391,
+    lng: 123.7438,
+    mapX: 63,
+    mapY: 51
+  },
+
+  // VISAYAS
+  {
+    id: 'iloilo',
+    group: 'Region VI — Western Visayas',
+    label: 'Iloilo City, Iloilo (Sen. Benigno Aquino Ave — R6)',
+    municipality: 'Iloilo City',
+    barangay: 'Brgy. Mandurriao',
+    province: 'Iloilo',
+    lat: 10.7202,
+    lng: 122.5621,
+    mapX: 55,
+    mapY: 63
+  },
+  {
+    id: 'cebu',
+    group: 'Region VII — Central Visayas',
+    label: 'Cebu City, Cebu (South Coastal Rd — R7)',
+    municipality: 'Cebu City',
+    barangay: 'Brgy. Mambaling',
+    province: 'Cebu',
+    lat: 10.3157,
+    lng: 123.8854,
+    mapX: 64,
+    mapY: 67
+  },
+  {
+    id: 'tacloban',
+    group: 'Region VIII — Eastern Visayas',
+    label: 'Tacloban City, Leyte (San Juanico Approach — R8)',
+    municipality: 'Tacloban City',
+    barangay: 'Brgy. Cabalawan',
+    province: 'Leyte',
+    lat: 11.2543,
+    lng: 125.0045,
+    mapX: 73,
+    mapY: 61
+  },
+
+  // MINDANAO
+  {
+    id: 'zamboanga',
+    group: 'Region IX — Zamboanga Peninsula',
+    label: 'Zamboanga City (MCLL Highway — R9)',
+    municipality: 'Zamboanga City',
+    barangay: 'Brgy. Divisoria',
+    province: 'Zamboanga del Sur',
+    lat: 6.9214,
+    lng: 122.079,
+    mapX: 52,
+    mapY: 85
+  },
+  {
+    id: 'cdo',
+    group: 'Region X — Northern Mindanao',
+    label: 'Cagayan de Oro City (Butuan-CDO-Iligan Rd — R10)',
+    municipality: 'Cagayan de Oro City',
+    barangay: 'Brgy. Carmen',
+    province: 'Misamis Oriental',
+    lat: 8.4542,
+    lng: 124.6319,
+    mapX: 68,
+    mapY: 79
+  },
+  {
+    id: 'davao',
+    group: 'Region XI — Davao Region',
+    label: 'Davao City (Carlos P. Garcia Hwy — R11)',
+    municipality: 'Davao City',
+    barangay: 'Brgy. Buhangin',
+    province: 'Davao del Sur',
+    lat: 7.0731,
+    lng: 125.6128,
+    mapX: 76,
+    mapY: 86
+  },
+  {
+    id: 'gensan',
+    group: 'Region XII — SOCCSKSARGEN',
+    label: 'General Santos City (Digos-Makar Rd — R12)',
+    municipality: 'General Santos City',
+    barangay: 'Brgy. Lagao',
+    province: 'South Cotabato',
+    lat: 6.1164,
+    lng: 125.1716,
+    mapX: 72,
+    mapY: 91
+  },
+  {
+    id: 'butuan',
+    group: 'Region XIII — Caraga',
+    label: 'Butuan City, Agusan del Norte (Surigao-Davao Rd — R13)',
+    municipality: 'Butuan City',
+    barangay: 'Brgy. Libertad',
+    province: 'Agusan del Norte',
+    lat: 8.9475,
+    lng: 125.5406,
+    mapX: 76,
+    mapY: 76
+  },
+  {
+    id: 'cotabato',
+    group: 'BARMM — Ministry of Public Works',
+    label: 'Cotabato City, Maguindanao (Sinsuat Ave — BARMM)',
+    municipality: 'Cotabato City',
+    barangay: 'Brgy. Rosary Heights',
+    province: 'Maguindanao del Norte',
+    lat: 7.2047,
+    lng: 124.231,
+    mapX: 64,
+    mapY: 85
+  }
+];
+
+const CATEGORIES = [
+  'Pothole / Pavement Failure',
+  'Clogged Drainage / Flooding',
+  'Bridge / Slope Damage',
+  'Fallen Tree / Road Obstruction',
+  'Damaged Signage / Guardrail'
+];
+
+const SEVERITIES = [
+  {
+    id: 'low',
+    label: 'Passable w/ Caution',
+    badgeBg: 'bg-slate-100 text-slate-800 border-slate-300'
+  },
+  {
+    id: 'medium',
+    label: 'One-Lane Passable',
+    badgeBg: 'bg-amber-50 text-amber-800 border-amber-300'
+  },
+  {
+    id: 'high',
+    label: 'Impassable / Critical Hazard',
+    badgeBg: 'bg-red-50 text-red-800 border-red-300'
+  }
+];
+
+// Helper to resolve District from Municipality or nearest GPS coordinates nationwide
+function resolveDistrictByLocation(municipality, lat = null, lng = null) {
+  if (municipality) {
+    const normalized = municipality.trim().toLowerCase();
+    const exactMatch = DPWH_DISTRICTS.find((d) =>
+      d.municipalities.some(
+        (m) =>
+          normalized === m.toLowerCase() ||
+          normalized.includes(m.toLowerCase()) ||
+          m.toLowerCase().includes(normalized)
+      )
+    );
+    if (exactMatch) return exactMatch;
+  }
+
+  // Fallback: Nearest District Engineering Office by GPS proximity across the Philippines
+  if (typeof lat === 'number' && typeof lng === 'number') {
+    let nearest = DPWH_DISTRICTS[0];
+    let minDistance = Infinity;
+    DPWH_DISTRICTS.forEach((d) => {
+      const dist = Math.hypot(d.lat - lat, d.lng - lng);
+      if (dist < minDistance) {
+        minDistance = dist;
+        nearest = d;
+      }
+    });
+    return nearest;
+  }
+
+  return DPWH_DISTRICTS[0];
+}
+
+// Helper to generate realistic synthetic watermarked road hazard image or selfie image for preloaded/fallback states
+function generateProceduralPhoto({
+  type = 'road',
+  sceneType = 'pothole',
+  lat = 15.3274,
+  lng = 119.9781,
+  locationText = 'Brgy. Palanginan, Iba, Zambales',
+  timestamp = '2026-11-25 08:42:15 PHT',
+  citizenName = 'Juan Dela Cruz',
+  citizenPhone = '+63 917 482 9104',
+  districtName = 'Zambales 2nd DEO (Iba)'
+}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 560;
+  const ctx = canvas.getContext('2d');
+
+  if (type === 'selfie') {
+    canvas.width = 400;
+    canvas.height = 400;
+    // Neutral studio background
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(0, 0, 400, 400);
+
+    // Subtle grid
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 400; i += 40) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 400);
+      ctx.stroke();
+    }
+
+    // Shoulders
+    ctx.fillStyle = '#1E3A8A';
+    ctx.beginPath();
+    ctx.ellipse(200, 390, 125, 95, 0, Math.PI, 0);
+    ctx.fill();
+
+    // Neck
+    ctx.fillStyle = '#D99B78';
+    ctx.fillRect(175, 240, 50, 65);
+
+    // Head
+    ctx.fillStyle = '#E5AA88';
+    ctx.beginPath();
+    ctx.ellipse(200, 185, 62, 78, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.ellipse(200, 132, 64, 36, 0, Math.PI, 0);
+    ctx.fill();
+
+    // Eyes & expression
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.arc(178, 180, 5, 0, Math.PI * 2);
+    ctx.arc(222, 180, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#7C2D12';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(200, 212, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // KYC verification stamp
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, 356, 400, 44);
+    ctx.fillStyle = '#10B981';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('KYC LIVE CAPTURE VERIFIED', 16, 376);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '11px monospace';
+    ctx.fillText(`${citizenName.toUpperCase()} • ${timestamp}`, 16, 392);
+
+    return canvas.toDataURL('image/jpeg', 0.88);
+  }
+
+  // Road / Infrastructure Scene Background
+  // Sky
+  ctx.fillStyle = '#93C5FD';
+  ctx.fillRect(0, 0, 800, 210);
+
+  // Distant Zambales mountain ridge
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(0, 210);
+  ctx.lineTo(140, 135);
+  ctx.lineTo(310, 175);
+  ctx.lineTo(520, 118);
+  ctx.lineTo(710, 165);
+  ctx.lineTo(800, 140);
+  ctx.lineTo(800, 210);
+  ctx.closePath();
+  ctx.fill();
+
+  // Roadside terrain
+  ctx.fillStyle = '#4D7C0F';
+  ctx.fillRect(0, 210, 800, 270);
+
+  // Asphalt Highway Perspective
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(260, 210);
+  ctx.lineTo(540, 210);
+  ctx.lineTo(780, 480);
+  ctx.lineTo(20, 480);
+  ctx.closePath();
+  ctx.fill();
+
+  // Road Center Yellow Double Line
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(397, 210);
+  ctx.lineTo(392, 480);
+  ctx.moveTo(405, 210);
+  ctx.lineTo(412, 480);
+  ctx.stroke();
+
+  // Hazard Visuals based on sceneType
+  if (sceneType === 'drainage') {
+    // Floodwater pooling along shoulder
+    ctx.fillStyle = '#78716C';
+    ctx.beginPath();
+    ctx.ellipse(230, 370, 165, 58, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  } else if (sceneType === 'slope') {
+    // Landslide / soil erosion debris on right lane
+    ctx.fillStyle = '#713F12';
+    ctx.beginPath();
+    ctx.moveTo(460, 390);
+    ctx.lineTo(560, 275);
+    ctx.lineTo(730, 310);
+    ctx.lineTo(750, 430);
+    ctx.closePath();
+    ctx.fill();
+  } else if (sceneType === 'bridge') {
+    // Cracked concrete bridge joint
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(120, 355);
+    ctx.lineTo(310, 345);
+    ctx.lineTo(490, 362);
+    ctx.lineTo(680, 350);
+    ctx.stroke();
+  } else {
+    // Deep Asphalt Pothole / Pavement Failure
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.ellipse(315, 365, 95, 44, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Secondary crack
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(410, 370);
+    ctx.lineTo(485, 395);
+    ctx.lineTo(525, 382);
+    ctx.stroke();
+  }
+
+  // Burn-in Permanent High-Contrast Telemetry Bar
+  burnTelemetryWatermark(ctx, 800, 560, {
+    lat,
+    lng,
+    locationText,
+    timestamp,
+    citizenName,
+    citizenPhone,
+    districtName
+  });
+
+  return canvas.toDataURL('image/jpeg', 0.9);
+}
+
+// Reusable Watermark Burn-In Function (Used both for live camera frames & fallbacks)
+function burnTelemetryWatermark(
+  ctx,
+  width,
+  height,
+  { lat, lng, locationText, timestamp, citizenName, citizenPhone, districtName }
+) {
+  const barHeight = Math.max(96, Math.round(height * 0.18));
+  const yStart = height - barHeight;
+
+  // Solid high-contrast dark slate telemetry strip
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.fillRect(0, yStart, width, barHeight);
+
+  // Top safety amber border rule
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(0, yStart, width, 4);
+
+  const padX = 20;
+  const line1Y = yStart + Math.round(barHeight * 0.3);
+  const line2Y = yStart + Math.round(barHeight * 0.58);
+  const line3Y = yStart + Math.round(barHeight * 0.84);
+
+  // Left Column: GPS + Address + Reporter
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = `bold ${Math.max(13, Math.round(width * 0.018))}px monospace`;
+  ctx.fillText(
+    `GPS: ${Number(lat).toFixed(6)}° N, ${Number(lng).toFixed(6)}° E  |  ${timestamp}`,
+    padX,
+    line1Y
+  );
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `bold ${Math.max(13, Math.round(width * 0.017))}px sans-serif`;
+  ctx.fillText(`LOC: ${locationText}`, padX, line2Y);
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `${Math.max(11, Math.round(width * 0.014))}px monospace`;
+  ctx.fillText(
+    `DEST: ${districtName}  •  VERIFIED CITIZEN: ${citizenName} (${citizenPhone})`,
+    padX,
+    line3Y
+  );
+
+  // Right Stamp Badge: DPWH GEO-VERIFIED
+  const badgeW = 148;
+  const badgeH = 34;
+  const badgeX = width - badgeW - padX;
+  const badgeY = yStart + 14;
+  ctx.fillStyle = '#1E3A8A';
+  ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+  ctx.strokeStyle = '#60A5FA';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('DPWH GEO-TAGGED', badgeX + 14, badgeY + 21);
+}
+
+// ============================================================================
+// 2. PRE-POPULATED NATIONWIDE PHILIPPINE DPWH COMPLAINT RECORDS
+// ============================================================================
+
+function buildInitialComplaints() {
+  const samples = [
+    {
+      id: 'DPWH-R3-Z2-2026-0837',
+      regionId: 'R3',
+      districtId: 'R3-ZAM-2',
+      districtName: 'Zambales 2nd District Engineering Office (Iba)',
+      autoDetectedDistrictName: 'Zambales 2nd District Engineering Office (Iba)',
+      isOverridden: false,
+      category: 'Pothole / Pavement Failure',
+      severity: 'high',
+      locationText: 'Brgy. Palanginan, Iba, Zambales (KM 206+400)',
+      municipality: 'Iba',
+      lat: 15.3274,
+      lng: 119.9781,
+      mapX: 39,
+      mapY: 34,
+      description:
+        'Deep 1.8m x 0.9m asphalt depression on northbound lane near provincial junction causing heavy trucks to swerve into oncoming lane.',
+      status: 'Submitted',
+      submittedAt: '2026-11-25 07:18:42 PHT',
+      slaHoursRemaining: 18,
+      sceneType: 'pothole',
+      citizen: {
+        fullName: 'Engr. Marco Antonio Reyes',
+        phone: '+63 917 542 8810',
+        email: 'm.reyes.iba@gmail.com'
+      },
+      remarks: 'Awaiting initial field inspector validation.',
+      resolutionNote: ''
+    },
+    {
+      id: 'DPWH-NCR-QC1-2026-0412',
+      regionId: 'NCR',
+      districtId: 'NCR-QC-1',
+      districtName: 'Quezon City 1st District Engineering Office',
+      autoDetectedDistrictName: 'Quezon City 1st District Engineering Office',
+      isOverridden: false,
+      category: 'Clogged Drainage / Flooding',
+      severity: 'high',
+      locationText: 'Brgy. Holy Spirit, Commonwealth Ave, Quezon City',
+      municipality: 'Quezon City',
+      lat: 14.676,
+      lng: 121.0437,
+      mapX: 46,
+      mapY: 42,
+      description:
+        'Blocked storm drain inlet along eastbound service road causing rapid sheet flooding across 2 outer lanes during heavy rain.',
+      status: 'Crew Dispatched',
+      submittedAt: '2026-11-25 06:40:11 PHT',
+      slaHoursRemaining: 6,
+      sceneType: 'drainage',
+      citizen: {
+        fullName: 'Patricia Anne Soriano',
+        phone: '+63 918 902 1143',
+        email: 'p.soriano.qc@gmail.com'
+      },
+      remarks: 'NCR Maintenance Vactor Truck #04 dispatched to Commonwealth segment.',
+      resolutionNote: ''
+    },
+    {
+      id: 'DPWH-R7-CEB-2026-0915',
+      regionId: 'R7',
+      districtId: 'R7-CEB-C',
+      districtName: 'Cebu City District Engineering Office',
+      autoDetectedDistrictName: 'Cebu City District Engineering Office',
+      isOverridden: false,
+      category: 'Bridge / Slope Damage',
+      severity: 'medium',
+      locationText: 'Brgy. Mambaling, Cebu South Coastal Rd, Cebu City',
+      municipality: 'Cebu City',
+      lat: 10.3157,
+      lng: 123.8854,
+      mapX: 64,
+      mapY: 67,
+      description:
+        'Damaged bridge approach expansion joint seal and spalling concrete edge causing wheel impact for southbound commuters.',
+      status: 'Verified',
+      submittedAt: '2026-11-25 08:05:19 PHT',
+      slaHoursRemaining: 14,
+      sceneType: 'bridge',
+      citizen: {
+        fullName: 'Jomar Caballes Lim',
+        phone: '+63 927 654 3219',
+        email: 'jomar.lim.cebu@yahoo.com'
+      },
+      remarks: 'Verified by Cebu City DEO Bridge Unit; asphaltic plug joint scheduled tonight.',
+      resolutionNote: ''
+    },
+    {
+      id: 'DPWH-R11-DVO-2026-1104',
+      regionId: 'R11',
+      districtId: 'R11-DVO-C',
+      districtName: 'Davao City District Engineering Office',
+      autoDetectedDistrictName: 'Davao City District Engineering Office',
+      isOverridden: false,
+      category: 'Fallen Tree / Road Obstruction',
+      severity: 'medium',
+      locationText: 'Brgy. Buhangin, Carlos P. Garcia Hwy, Davao City',
+      municipality: 'Davao City',
+      lat: 7.0731,
+      lng: 125.6128,
+      mapX: 76,
+      mapY: 86,
+      description:
+        'Eroded embankment soil and fallen narra branch encroaching onto northbound shoulder along diversion highway.',
+      status: 'Resolved',
+      submittedAt: '2026-11-24 14:12:04 PHT',
+      slaHoursRemaining: 0,
+      sceneType: 'slope',
+      citizen: {
+        fullName: 'Alvin Jay Magbanua',
+        phone: '+63 915 704 3321',
+        email: 'aj.magbanua.dvo@gmail.com'
+      },
+      remarks: 'Region XI Quick Response Team cleared debris and stabilized slope.',
+      resolutionNote: 'Obstruction cleared at 17:30 PHT; all 4 lanes open and swept.'
+    },
+    {
+      id: 'DPWH-CAR-BAG-2026-0302',
+      regionId: 'CAR',
+      districtId: 'CAR-BAG',
+      districtName: 'Baguio City District Engineering Office',
+      autoDetectedDistrictName: 'Baguio City District Engineering Office',
+      isOverridden: false,
+      category: 'Damaged Signage / Guardrail',
+      severity: 'high',
+      locationText: 'Brgy. Camp 7, Kennon Road, Baguio City',
+      municipality: 'Baguio City',
+      lat: 16.4023,
+      lng: 120.596,
+      mapX: 45,
+      mapY: 22,
+      description:
+        'Missing cliffside W-beam guardrail section and damaged curve chevron warning post along foggy hairpin bend.',
+      status: 'Submitted',
+      submittedAt: '2026-11-25 08:30:55 PHT',
+      slaHoursRemaining: 12,
+      sceneType: 'pothole',
+      citizen: {
+        fullName: 'Brenda Mae Cosalan',
+        phone: '+63 920 611 9044',
+        email: 'bcosalan.baguio@gmail.com'
+      },
+      remarks: 'High priority mountain highway safety hazard flagged for immediate steel beam replacement.',
+      resolutionNote: ''
+    },
+    {
+      id: 'DPWH-R6-ILC-2026-0718',
+      regionId: 'R6',
+      districtId: 'R6-ILO-C',
+      districtName: 'Iloilo City District Engineering Office',
+      autoDetectedDistrictName: 'Iloilo City District Engineering Office',
+      isOverridden: false,
+      category: 'Pothole / Pavement Failure',
+      severity: 'low',
+      locationText: 'Brgy. Mandurriao, Sen. Benigno Aquino Ave, Iloilo City',
+      municipality: 'Iloilo City',
+      lat: 10.7202,
+      lng: 122.5621,
+      mapX: 55,
+      mapY: 63,
+      description:
+        'Surface raveling and utility trench settlement along outer bike/motorcycle lane near diversion intersection.',
+      status: 'Verified',
+      submittedAt: '2026-11-25 07:55:02 PHT',
+      slaHoursRemaining: 36,
+      sceneType: 'pothole',
+      citizen: {
+        fullName: 'clarissa Joy Defensor',
+        phone: '+63 917 319 4480',
+        email: 'cdefensor.iloilo@gmail.com'
+      },
+      remarks: 'Scheduled for hot-mix asphalt patching by Iloilo City DEO Maintenance Section.',
+      resolutionNote: ''
+    }
+  ];
+
+  return samples.map((s) => ({
+    ...s,
+    photoUrl: generateProceduralPhoto({
+      type: 'road',
+      sceneType: s.sceneType,
+      lat: s.lat,
+      lng: s.lng,
+      locationText: s.locationText,
+      timestamp: s.submittedAt,
+      citizenName: s.citizen.fullName,
+      citizenPhone: s.citizen.phone,
+      districtName: s.districtName
+    }),
+    citizen: {
+      ...s.citizen,
+      selfieUrl: generateProceduralPhoto({
+        type: 'selfie',
+        citizenName: s.citizen.fullName,
+        timestamp: s.submittedAt
+      })
+    }
+  }));
+}
+
+// ============================================================================
+// 3. MAIN APPLICATION SHELL (DUAL-MODE PWA: CITIZEN + DPWH OFFICE MONITOR)
+// ============================================================================
+
+export default function App() {
+  // 'citizen' | 'admin'
+  const [activeMode, setActiveMode] = useState('citizen');
+
+  // Shared Live Database State (Persisted to localStorage for PWA resilience)
+  const [complaints, setComplaints] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dpwh_infrawatch_complaints_v3');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      // Fallback to seeded nationwide records if storage quota or sandbox blocks access
+    }
+    return buildInitialComplaints();
+  });
+
+  // Verified Citizen Profile State (Persists across sessions once verified)
+  const [verifiedCitizen, setVerifiedCitizen] = useState(() => {
+    try {
+      const savedCitizen = localStorage.getItem('dpwh_infrawatch_citizen_v3');
+      return savedCitizen ? JSON.parse(savedCitizen) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  // Sync state changes to localStorage & register dynamic PWA Web App Manifest
+  useEffect(() => {
+    try {
+      localStorage.setItem('dpwh_infrawatch_complaints_v3', JSON.stringify(complaints));
+    } catch (e) {
+      // Ignore storage quota errors on large base64 captures
+    }
+  }, [complaints]);
+
+  useEffect(() => {
+    try {
+      if (verifiedCitizen) {
+        localStorage.setItem('dpwh_infrawatch_citizen_v3', JSON.stringify(verifiedCitizen));
+      } else {
+        localStorage.removeItem('dpwh_infrawatch_citizen_v3');
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }, [verifiedCitizen]);
+
+  useEffect(() => {
+    // Inject dynamic PWA manifest link & offline-ready Service Worker for production installation
+    const manifestObj = {
+      name: 'DPWH Infra-Watch PH',
+      short_name: 'DPWH PWA',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#F8FAFC',
+      theme_color: '#1E3A8A',
+      description: 'Nationwide DPWH Infrastructure & Road Complaint Monitoring System'
+    };
+    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    const manifestUrl = URL.createObjectURL(blob);
+    let linkEl = document.querySelector('link[rel="manifest"]');
+    if (!linkEl) {
+      linkEl = document.createElement('link');
+      linkEl.rel = 'manifest';
+      document.head.appendChild(linkEl);
+    }
+    linkEl.href = manifestUrl;
+
+    // Register lightweight inline Service Worker for offline shell caching when supported
+    let swUrl = null;
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE_NAME = 'dpwh-infrawatch-v3';
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', (e) => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {
+        // Blob SW registration may be restricted in sandboxed preview iframes; IndexedDB/localStorage queue remains active
+      });
+    }
+
+    return () => {
+      URL.revokeObjectURL(manifestUrl);
+      if (swUrl) URL.revokeObjectURL(swUrl);
+    };
+  }, []);
+
+  // Toast / Non-blocking Civic Alert Banner
+  const [systemBanner, setSystemBanner] = useState(null);
+
+  const triggerBanner = (type, message) => {
+    setSystemBanner({ type, message });
+    setTimeout(() => {
+      setSystemBanner(null);
+    }, 5000);
+  };
+
+  const handleNewComplaintSubmit = (newTicket) => {
+    setComplaints((prev) => [newTicket, ...prev]);
+    triggerBanner(
+      'success',
+      `Ticket ${newTicket.id} transmitted to ${newTicket.districtName}.`
+    );
+  };
+
+  const handleUpdateTicket = (ticketId, updates) => {
+    setComplaints((prev) =>
+      prev.map((item) => (item.id === ticketId ? { ...item, ...updates } : item))
+    );
+    triggerBanner('info', `Updated ticket ${ticketId} status to "${updates.status}".`);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans flex flex-col">
+      {/* =====================================================================
+          TOP GLOBAL CIVIC HEADER & VIEWPORT MODE SWITCHER
+      ===================================================================== */}
+      <header className="bg-[#FFFFFF] border-b border-[#E2E8F0] sticky top-0 z-40">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Official Agency Brand Block */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#1E3A8A] text-white flex items-center justify-center font-mono font-bold text-sm border border-[#0F172A]">
+              DPWH
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm sm:text-base tracking-tight text-[#0F172A]">
+                  INFRA-WATCH PH
+                </span>
+                <span className="hidden md:inline-block font-mono text-[11px] px-1.5 py-0.5 bg-slate-100 border border-[#E2E8F0] text-slate-700">
+                  PWA v3.0 • NATIONWIDE (ALL 17 REGIONS)
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 hidden sm:block">
+                Department of Public Works and Highways — Nationwide Geo-Tagged Field Telemetry & Dispatch
+              </p>
+            </div>
+          </div>
+
+          {/* Role Switcher Pill */}
+          <div
+            role="tablist"
+            aria-label="Application Mode Switcher"
+            className="flex items-center bg-[#F8FAFC] p-1 border border-[#E2E8F0]"
+          >
+            <button
+              role="tab"
+              aria-selected={activeMode === 'citizen'}
+              onClick={() => setActiveMode('citizen')}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                activeMode === 'citizen'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Citizen PWA (Mobile)</span>
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeMode === 'admin'}
+              onClick={() => setActiveMode('admin')}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                activeMode === 'admin'
+                  ? 'bg-[#0F172A] text-white'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              <Monitor className="w-4 h-4" />
+              <span>DPWH Office Monitor</span>
+              <span className="font-mono text-[11px] px-1.5 py-0.2 bg-[#D97706] text-white">
+                {complaints.filter((c) => c.status !== 'Resolved').length}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Non-blocking System Notification Strip */}
+        {systemBanner && (
+          <div
+            className={`border-t px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between ${
+              systemBanner.type === 'success'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : 'bg-amber-50 border-amber-300 text-amber-950'
+            }`}
+          >
+            <div className="max-w-[1440px] mx-auto w-full flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+                <span className="font-mono">{systemBanner.message}</span>
+              </div>
+              <button
+                onClick={() => setSystemBanner(null)}
+                className="p-1 hover:bg-black/5 cursor-pointer"
+                aria-label="Dismiss notification"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* =====================================================================
+          ACTIVE WORKSPACE CONTAINER
+      ===================================================================== */}
+      <main className="flex-1 flex flex-col">
+        {activeMode === 'citizen' ? (
+          <CitizenPWAContainer
+            verifiedCitizen={verifiedCitizen}
+            setVerifiedCitizen={setVerifiedCitizen}
+            complaints={complaints}
+            onSubmitComplaint={handleNewComplaintSubmit}
+            onSwitchToAdmin={() => setActiveMode('admin')}
+          />
+        ) : (
+          <AdminOperationsDashboard
+            complaints={complaints}
+            onUpdateTicket={handleUpdateTicket}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
+// ============================================================================
+// 4. CITIZEN-FACING MOBILE PWA CONTAINER (KYC + GEO-CAPTURE + ROUTING)
+// ============================================================================
+
+function CitizenPWAContainer({
+  verifiedCitizen,
+  setVerifiedCitizen,
+  complaints,
+  onSubmitComplaint,
+  onSwitchToAdmin
+}) {
+  const [citizenTab, setCitizenTab] = useState('report'); // 'report' | 'tickets'
+  const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
+  const [offlineQueue, setOfflineQueue] = useState([]);
+
+  // Sync offline queue automatically when user switches back online
+  useEffect(() => {
+    if (!isOfflineSimulated && offlineQueue.length > 0) {
+      offlineQueue.forEach((queuedTicket) => {
+        onSubmitComplaint({
+          ...queuedTicket,
+          remarks: 'Synced automatically from PWA offline IndexedDB queue.'
+        });
+      });
+      setOfflineQueue([]);
+    }
+  }, [isOfflineSimulated, offlineQueue, onSubmitComplaint]);
+
+  return (
+    <div className="flex-1 py-6 px-4 flex justify-center items-start bg-[#F8FAFC]">
+      {/* Mobile Device Frame (480px max width for realistic PWA mobile ergonomics) */}
+      <div className="w-full max-w-[480px] bg-[#FFFFFF] border border-[#E2E8F0] flex flex-col min-h-[760px]">
+        {/* PWA Sub-Header Status Strip */}
+        <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b border-[#E2E8F0]">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 bg-emerald-400 inline-block" />
+            <span className="font-mono text-xs tracking-wide uppercase">
+              DPWH CITIZEN FIELD REPORTER
+            </span>
+          </div>
+
+          {/* Offline Resilience Simulator Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsOfflineSimulated((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono border cursor-pointer ${
+              isOfflineSimulated
+                ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+            }`}
+            title="Toggle network state to test PWA offline queue resilience"
+          >
+            {isOfflineSimulated ? (
+              <>
+                <WifiOff className="w-3.5 h-3.5 text-amber-400" />
+                <span>OFFLINE QUEUE ({offlineQueue.length})</span>
+              </>
+            ) : (
+              <>
+                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                <span>ONLINE • SYNC READY</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Citizen Identity Status Bar (if already verified) */}
+        {verifiedCitizen && (
+          <div className="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={verifiedCitizen.selfieUrl}
+                alt={verifiedCitizen.fullName}
+                className="w-9 h-9 object-cover border border-[#0F172A]"
+              />
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    {verifiedCitizen.fullName}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-800 border border-emerald-300">
+                    <ShieldCheck className="w-3 h-3" /> KYC VERIFIED
+                  </span>
+                </div>
+                <p className="font-mono text-[11px] text-slate-600">
+                  {verifiedCitizen.phone} • {verifiedCitizen.email}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVerifiedCitizen(null)}
+              className="text-xs font-medium text-[#1E3A8A] underline cursor-pointer"
+            >
+              Re-verify
+            </button>
+          </div>
+        )}
+
+        {/* Mobile PWA Navigation Tabs (Only shown after KYC verification) */}
+        {verifiedCitizen && (
+          <div className="grid grid-cols-2 border-b border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setCitizenTab('report')}
+              className={`py-3 text-xs font-bold uppercase tracking-wider border-b-2 cursor-pointer ${
+                citizenTab === 'report'
+                  ? 'border-[#1E3A8A] text-[#1E3A8A] bg-blue-50/30'
+                  : 'border-transparent text-slate-500 hover:text-[#0F172A]'
+              }`}
+            >
+              1. New Geo-Report
+            </button>
+            <button
+              type="button"
+              onClick={() => setCitizenTab('tickets')}
+              className={`py-3 text-xs font-bold uppercase tracking-wider border-b-2 cursor-pointer ${
+                citizenTab === 'tickets'
+                  ? 'border-[#1E3A8A] text-[#1E3A8A] bg-blue-50/30'
+                  : 'border-transparent text-slate-500 hover:text-[#0F172A]'
+              }`}
+            >
+              2. My Tickets ({complaints.length})
+            </button>
+          </div>
+        )}
+
+        {/* Body Content */}
+        <div className="flex-1 flex flex-col">
+          {!verifiedCitizen ? (
+            <CitizenKYCRegistration onComplete={(profile) => setVerifiedCitizen(profile)} />
+          ) : citizenTab === 'report' ? (
+            <CitizenIncidentReporter
+              citizen={verifiedCitizen}
+              isOffline={isOfflineSimulated}
+              onQueueOffline={(ticket) => setOfflineQueue((prev) => [ticket, ...prev])}
+              onSubmitOnline={onSubmitComplaint}
+              onViewTickets={() => setCitizenTab('tickets')}
+              onSwitchToAdmin={onSwitchToAdmin}
+            />
+          ) : (
+            <CitizenTicketTracker
+              complaints={complaints}
+              offlineQueue={offlineQueue}
+              onNewReport={() => setCitizenTab('report')}
+              onSwitchToAdmin={onSwitchToAdmin}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MODULE 1: CITIZEN REGISTRATION & LIVE SELFIE KYC VERIFICATION
+// ============================================================================
+
+function CitizenKYCRegistration({ onComplete }) {
+  const [fullName, setFullName] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [email, setEmail] = useState('');
+  const [selfieDataUrl, setSelfieDataUrl] = useState(null);
+  const [errors, setErrors] = useState({});
+
+  // Live Front Camera States
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+
+  // Format PH Phone number cleanly while preserving raw digits for validation
+  const handlePhoneChange = (val) => {
+    const cleaned = val.replace(/[^\d+]/g, '');
+    setPhoneInput(cleaned);
+  };
+
+  const normalizePHPhone = (raw) => {
+    const digits = raw.replace(/\s+/g, '');
+    if (/^09\d{9}$/.test(digits)) {
+      return `+63 ${digits.slice(1, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+    }
+    if (/^\+639\d{9}$/.test(digits)) {
+      return `+63 ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}`;
+    }
+    return raw;
+  };
+
+  const isValidPHPhone = (raw) => {
+    const digits = raw.replace(/\s+/g, '');
+    return /^(\+63|0)9\d{9}$/.test(digits);
+  };
+
+  const isValidEmail = (val) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+  };
+
+  // Start Front Camera (facingMode: 'user')
+  const startSelfieCamera = async () => {
+    setCameraError('');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API unavailable in this browser environment.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+        audio: false
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 50);
+    } catch (err) {
+      setCameraError(
+        'Live front-camera permission is blocked or unavailable in preview iframe. Use the Simulated Live KYC Capture fallback below.'
+      );
+      setCameraActive(false);
+    }
+  };
+
+  const stopSelfieCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  useEffect(() => {
+    return () => stopSelfieCamera();
+  }, []);
+
+  const captureLiveSelfieFrame = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    const size = 400;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Mirror selfie horizontally for natural UX
+    ctx.save();
+    ctx.translate(size, 0);
+    ctx.scale(-1, 1);
+    const vW = video.videoWidth || 400;
+    const vH = video.videoHeight || 400;
+    const minSide = Math.min(vW, vH);
+    const sx = (vW - minSide) / 2;
+    const sy = (vH - minSide) / 2;
+    ctx.drawImage(video, sx, sy, minSide, minSide, 0, 0, size, size);
+    ctx.restore();
+
+    // Burn KYC verification footer
+    const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, size - 44, size, 44);
+    ctx.fillStyle = '#10B981';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('KYC LIVE SELFIE CAPTURED', 14, size - 25);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '11px monospace';
+    ctx.fillText(nowStr, 14, size - 9);
+
+    setSelfieDataUrl(canvas.toDataURL('image/jpeg', 0.9));
+    stopSelfieCamera();
+  };
+
+  const captureSimulatedSelfie = () => {
+    const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+    const generated = generateProceduralPhoto({
+      type: 'selfie',
+      citizenName: fullName || 'Verified Citizen',
+      timestamp: nowStr
+    });
+    setSelfieDataUrl(generated);
+    setErrors((prev) => ({ ...prev, selfie: undefined }));
+  };
+
+  const handleDemoAutoFill = () => {
+    const demoName = 'Rafael Mendoza Santos';
+    const demoPhone = '+639178245910';
+    const demoEmail = 'rafael.santos.iba@gmail.com';
+    setFullName(demoName);
+    setPhoneInput(demoPhone);
+    setEmail(demoEmail);
+    const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+    setSelfieDataUrl(
+      generateProceduralPhoto({
+        type: 'selfie',
+        citizenName: demoName,
+        timestamp: nowStr
+      })
+    );
+    setErrors({});
+  };
+
+  const handleRegisterSubmit = (e) => {
+    e.preventDefault();
+    const nextErrors = {};
+    if (fullName.trim().length < 3) {
+      nextErrors.fullName = 'Enter your full legal name (minimum 3 characters).';
+    }
+    if (!isValidPHPhone(phoneInput)) {
+      nextErrors.phone =
+        'Enter a valid Philippine mobile number (+639XXXXXXXXX or 09XXXXXXXXX).';
+    }
+    if (!isValidEmail(email)) {
+      nextErrors.email = 'Enter a valid email address for official ticket receipts.';
+    }
+    if (!selfieDataUrl) {
+      nextErrors.selfie = 'Live complainant selfie capture is required to prevent spam reports.';
+    }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    onComplete({
+      fullName: fullName.trim(),
+      phone: normalizePHPhone(phoneInput),
+      email: email.trim(),
+      selfieUrl: selfieDataUrl,
+      verifiedAt: new Date().toISOString()
+    });
+  };
+
+  return (
+    <form onSubmit={handleRegisterSubmit} className="p-5 flex-1 flex flex-col justify-between gap-5">
+      <div className="space-y-4">
+        {/* Civic Header & Demo Helper */}
+        <div className="border-b border-[#E2E8F0] pb-4 flex items-start justify-between gap-2">
+          <div>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A]">
+              STEP 1 OF 2 • CITIZEN IDENTITY KYC
+            </span>
+            <h1 className="text-lg font-bold text-[#0F172A] mt-0.5">
+              Complainant Verification
+            </h1>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              DPWH requires a verified Philippine mobile number, email, and live selfie before
+              dispatching field engineering teams.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDemoAutoFill}
+            className="shrink-0 px-2.5 py-1.5 text-xs font-mono font-semibold bg-[#F8FAFC] hover:bg-slate-200 text-[#0F172A] border border-[#0F172A] cursor-pointer"
+          >
+            Demo Auto-Fill
+          </button>
+        </div>
+
+        {/* Full Name */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Full Legal Name *
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="e.g., Juan Dela Cruz"
+              className="w-full h-11 pl-9 pr-3 text-sm bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+            />
+          </div>
+          {errors.fullName && (
+            <p className="text-xs text-red-700 font-medium mt-1">{errors.fullName}</p>
+          )}
+        </div>
+
+        {/* Validated PH Mobile Number */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Philippine Mobile Number *
+          </label>
+          <div className="relative">
+            <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="tel"
+              value={phoneInput}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              placeholder="+639171234567 or 09171234567"
+              className="w-full h-11 pl-9 pr-24 text-sm font-mono bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+            />
+            {phoneInput && (
+              <span
+                className={`absolute right-2.5 top-2.5 text-[10px] font-mono px-1.5 py-0.5 border ${
+                  isValidPHPhone(phoneInput)
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : 'bg-red-50 text-red-700 border-red-300'
+                }`}
+              >
+                {isValidPHPhone(phoneInput) ? 'VALID PH' : 'INVALID'}
+              </span>
+            )}
+          </div>
+          {errors.phone && (
+            <p className="text-xs text-red-700 font-medium mt-1">{errors.phone}</p>
+          )}
+        </div>
+
+        {/* Email Address */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Official Email Address *
+          </label>
+          <div className="relative">
+            <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="citizen@domain.com"
+              className="w-full h-11 pl-9 pr-3 text-sm bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+            />
+          </div>
+          {errors.email && (
+            <p className="text-xs text-red-700 font-medium mt-1">{errors.email}</p>
+          )}
+        </div>
+
+        {/* Live Complainant Selfie Capture (No Gallery Upload Allowed) */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+              Live Complainant Selfie (Front Camera) *
+            </label>
+            <span className="font-mono text-[10px] text-slate-500">GALLERY DISABLED</span>
+          </div>
+
+          <div className="border border-[#CBD5E1] bg-[#F8FAFC] p-3">
+            {selfieDataUrl ? (
+              <div className="flex items-center gap-3">
+                <img
+                  src={selfieDataUrl}
+                  alt="Captured complainant selfie"
+                  className="w-24 h-24 object-cover border border-[#0F172A]"
+                />
+                <div className="flex-1 space-y-2">
+                  <div className="inline-flex items-center gap-1 text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5">
+                    <Check className="w-3.5 h-3.5" /> LIVENESS FRAME LOCKED
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Selfie timestamped and bound to your citizen profile.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelfieDataUrl(null);
+                      startSelfieCamera();
+                    }}
+                    className="text-xs font-semibold text-[#1E3A8A] underline cursor-pointer"
+                  >
+                    Retake Selfie
+                  </button>
+                </div>
+              </div>
+            ) : cameraActive ? (
+              <div className="space-y-3">
+                <div className="relative w-full aspect-square max-h-[260px] mx-auto bg-black overflow-hidden border border-[#0F172A]">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover scale-x-[-1]"
+                  />
+                  {/* Oval Face Alignment Guide Overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="w-40 h-52 border-2 border-dashed border-amber-400 rounded-full" />
+                  </div>
+                  <div className="absolute bottom-2 inset-x-2 bg-black/80 text-white font-mono text-[10px] text-center py-1">
+                    ALIGN FACE INSIDE OVAL GUIDE
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={stopSelfieCamera}
+                    className="h-11 text-xs font-bold border border-[#CBD5E1] bg-white text-[#0F172A] cursor-pointer"
+                  >
+                    Cancel Camera
+                  </button>
+                  <button
+                    type="button"
+                    onClick={captureLiveSelfieFrame}
+                    className="h-11 text-xs font-bold bg-[#1E3A8A] text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" /> Capture Frame
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5 text-center py-3">
+                <div className="w-12 h-12 mx-auto bg-white border border-[#CBD5E1] flex items-center justify-center">
+                  <Camera className="w-6 h-6 text-[#1E3A8A]" />
+                </div>
+                <p className="text-xs text-slate-600 max-w-xs mx-auto">
+                  Capture a real-time front-camera portrait to verify complainant authenticity.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={startSelfieCamera}
+                    className="h-11 px-4 bg-[#1E3A8A] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" /> Open Front Camera
+                  </button>
+                  <button
+                    type="button"
+                    onClick={captureSimulatedSelfie}
+                    className="h-11 px-3 bg-white border border-[#0F172A] text-[#0F172A] text-xs font-mono font-semibold cursor-pointer"
+                  >
+                    Simulate Live Frame
+                  </button>
+                </div>
+                {cameraError && (
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-300 p-2 text-left mt-2">
+                    {cameraError}
+                  </p>
+                )}
+              </div>
+            )}
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+          {errors.selfie && (
+            <p className="text-xs text-red-700 font-medium mt-1">{errors.selfie}</p>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Thumb-Zone Submit Bar */}
+      <div className="pt-3 border-t border-[#E2E8F0]">
+        <button
+          type="submit"
+          className="w-full h-12 bg-[#1E3A8A] hover:bg-[#172554] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>Verify Identity & Proceed to Report</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ============================================================================
+// MODULE 2: GEO-TAGGED INCIDENT CAPTURE & SMART DPWH DISTRICT ROUTING
+// ============================================================================
+
+function CitizenIncidentReporter({
+  citizen,
+  isOffline,
+  onQueueOffline,
+  onSubmitOnline,
+  onViewTickets,
+  onSwitchToAdmin
+}) {
+  // Location & GPS Telemetry State (Defaults to Iba, Zambales as requested)
+  const [selectedPresetId, setSelectedPresetId] = useState('iba');
+  const [gpsCoords, setGpsCoords] = useState({
+    lat: LOCATION_PRESETS[0].lat,
+    lng: LOCATION_PRESETS[0].lng,
+    municipality: LOCATION_PRESETS[0].municipality,
+    barangay: LOCATION_PRESETS[0].barangay,
+    province: LOCATION_PRESETS[0].province,
+    mapX: LOCATION_PRESETS[0].mapX,
+    mapY: LOCATION_PRESETS[0].mapY,
+    source: 'GPS + Simulated Field Preset'
+  });
+  const [isLocating, setIsLocating] = useState(false);
+  // Smart District Auto-Detection + 2-Tier Nationwide Manual Override State
+  const autoDetectedDistrict = useMemo(
+    () => resolveDistrictByLocation(gpsCoords.municipality, gpsCoords.lat, gpsCoords.lng),
+    [gpsCoords.municipality, gpsCoords.lat, gpsCoords.lng]
+  );
+  const [manualDistrictId, setManualDistrictId] = useState(null);
+  const [showDistrictSelector, setShowDistrictSelector] = useState(false);
+  const [overrideRegionFilter, setOverrideRegionFilter] = useState('ALL');
+  const [districtSearch, setDistrictSearch] = useState('');
+
+  const assignedDistrict = useMemo(() => {
+    if (manualDistrictId) {
+      return DPWH_DISTRICTS.find((d) => d.id === manualDistrictId) || autoDetectedDistrict;
+    }
+    return autoDetectedDistrict;
+  }, [manualDistrictId, autoDetectedDistrict]);
+
+  const isDistrictOverridden =
+    manualDistrictId !== null && manualDistrictId !== autoDetectedDistrict.id;
+
+  // Rear Camera & Geo-Watermarked Image State
+  const rearVideoRef = useRef(null);
+  const rearCanvasRef = useRef(null);
+  const rearStreamRef = useRef(null);
+  const [rearCamActive, setRearCamActive] = useState(false);
+  const [rearCamError, setRearCamError] = useState('');
+  const [capturedPhotoUrl, setCapturedPhotoUrl] = useState(null);
+
+  // Structured Incident Fields
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [severity, setSeverity] = useState('high');
+  const [description, setDescription] = useState('');
+  const [formError, setFormError] = useState('');
+  const [lastSubmittedTicket, setLastSubmittedTicket] = useState(null);
+
+  // Handle Location Preset Switch (Updates GPS & Resets Manual Override to show auto-routing in action)
+  const handleSelectLocationPreset = (presetId) => {
+    setSelectedPresetId(presetId);
+    const preset = LOCATION_PRESETS.find((p) => p.id === presetId);
+    if (preset) {
+      setGpsCoords({
+        lat: preset.lat,
+        lng: preset.lng,
+        municipality: preset.municipality,
+        barangay: preset.barangay,
+        province: preset.province,
+        mapX: preset.mapX,
+        mapY: preset.mapY,
+        source: 'GPS Telemetry Lock'
+      });
+      setManualDistrictId(null); // Re-engage automatic district routing
+    }
+  };
+
+  // Attempt Real Browser HTML5 Geolocation API
+  // Attempt Real Browser HTML5 Geolocation API across the entire Philippines
+  const detectLiveDeviceGPS = () => {
+    setIsLocating(true);
+    if (!navigator.geolocation) {
+      setIsLocating(false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        // Find nearest preset municipality across Luzon, Visayas, and Mindanao
+        let closest = LOCATION_PRESETS[0];
+        let minDist = Infinity;
+        LOCATION_PRESETS.forEach((p) => {
+          const d = Math.hypot(p.lat - latitude, p.lng - longitude);
+          if (d < minDist) {
+            minDist = d;
+            closest = p;
+          }
+        });
+
+        setGpsCoords({
+          lat: latitude,
+          lng: longitude,
+          municipality: closest.municipality,
+          barangay: closest.barangay,
+          province: closest.province,
+          mapX: closest.mapX,
+          mapY: closest.mapY,
+          source: 'Live HTML5 GPS Hardware'
+        });
+        setManualDistrictId(null);
+        setIsLocating(false);
+      },
+      () => {
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  // Start Rear Camera (facingMode: 'environment')
+  const startRearCamera = async () => {
+    setRearCamError('');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Rear camera unavailable.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      rearStreamRef.current = stream;
+      setRearCamActive(true);
+      setTimeout(() => {
+        if (rearVideoRef.current) {
+          rearVideoRef.current.srcObject = stream;
+        }
+      }, 50);
+    } catch (err) {
+      setRearCamError(
+        'Rear camera access blocked in browser preview. Use "Capture Sample Field Hazard" below to test automatic Canvas GPS watermark burn-in.'
+      );
+      setRearCamActive(false);
+    }
+  };
+
+  const stopRearCamera = () => {
+    if (rearStreamRef.current) {
+      rearStreamRef.current.getTracks().forEach((t) => t.stop());
+      rearStreamRef.current = null;
+    }
+    setRearCamActive(false);
+  };
+
+  useEffect(() => {
+    return () => stopRearCamera();
+  }, []);
+
+  // Capture Live Rear Camera Photo & Burn Geo-Watermark
+  const captureLiveIncidentPhoto = () => {
+    if (!rearVideoRef.current || !rearCanvasRef.current) return;
+    const video = rearVideoRef.current;
+    const canvas = rearCanvasRef.current;
+    const w = 800;
+    const h = 560;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+
+    const nowPHT = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+    const locationText = `${gpsCoords.barangay}, ${gpsCoords.municipality}, ${gpsCoords.province}`;
+
+    burnTelemetryWatermark(ctx, w, h, {
+      lat: gpsCoords.lat,
+      lng: gpsCoords.lng,
+      locationText,
+      timestamp: nowPHT,
+      citizenName: citizen.fullName,
+      citizenPhone: citizen.phone,
+      districtName: assignedDistrict.shortName
+    });
+
+    setCapturedPhotoUrl(canvas.toDataURL('image/jpeg', 0.9));
+    stopRearCamera();
+  };
+
+  // Fallback Sample Field Hazard Photo with Real-Time Dynamic Watermark Burn-In
+  const captureSampleFieldPhoto = () => {
+    const nowPHT = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+    const locationText = `${gpsCoords.barangay}, ${gpsCoords.municipality}, ${gpsCoords.province}`;
+    const sceneMap = {
+      'Pothole / Pavement Failure': 'pothole',
+      'Clogged Drainage / Flooding': 'drainage',
+      'Bridge / Slope Damage': 'slope',
+      'Fallen Tree / Road Obstruction': 'slope',
+      'Damaged Signage / Guardrail': 'bridge'
+    };
+
+    const url = generateProceduralPhoto({
+      type: 'road',
+      sceneType: sceneMap[category] || 'pothole',
+      lat: gpsCoords.lat,
+      lng: gpsCoords.lng,
+      locationText,
+      timestamp: nowPHT,
+      citizenName: citizen.fullName,
+      citizenPhone: citizen.phone,
+      districtName: assignedDistrict.shortName
+    });
+
+    setCapturedPhotoUrl(url);
+    setFormError('');
+  };
+
+  // Re-burn watermark automatically if user changes DPWH district or GPS location after capturing photo
+  useEffect(() => {
+    if (!capturedPhotoUrl) return;
+    captureSampleFieldPhoto();
+  }, [assignedDistrict.id, gpsCoords.lat, gpsCoords.lng]);
+
+  const filteredDistricts = DPWH_DISTRICTS.filter((d) => {
+    const matchesRegion = overrideRegionFilter === 'ALL' || d.regionId === overrideRegionFilter;
+    const q = districtSearch.toLowerCase();
+    const matchesQuery =
+      !q ||
+      d.name.toLowerCase().includes(q) ||
+      d.region.toLowerCase().includes(q) ||
+      d.municipalities.some((m) => m.toLowerCase().includes(q));
+    return matchesRegion && matchesQuery;
+  });
+
+  const handleSubmitIncident = (e) => {
+    e.preventDefault();
+    if (!capturedPhotoUrl) {
+      setFormError('Please capture a geo-tagged photo of the road/infrastructure defect.');
+      return;
+    }
+    if (description.trim().length < 10) {
+      setFormError('Please provide at least a brief 10-character field description.');
+      return;
+    }
+    setFormError('');
+
+    const randomSeq = Math.floor(1000 + Math.random() * 9000);
+    const ticketId = `DPWH-${assignedDistrict.code}-2026-${randomSeq}`;
+    const nowPHT = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' PHT';
+
+    const newTicket = {
+      id: ticketId,
+      regionId: assignedDistrict.regionId,
+      districtId: assignedDistrict.id,
+      districtName: assignedDistrict.name,
+      autoDetectedDistrictName: autoDetectedDistrict.name,
+      isOverridden: isDistrictOverridden,
+      category,
+      severity,
+      locationText: `${gpsCoords.barangay}, ${gpsCoords.municipality}, ${gpsCoords.province}`,
+      municipality: gpsCoords.municipality,
+      lat: gpsCoords.lat,
+      lng: gpsCoords.lng,
+      mapX: gpsCoords.mapX,
+      mapY: gpsCoords.mapY,
+      description: description.trim(),
+      status: 'Submitted',
+      submittedAt: nowPHT,
+      slaHoursRemaining: severity === 'high' ? 12 : severity === 'medium' ? 24 : 48,
+      photoUrl: capturedPhotoUrl,
+      citizen: {
+        fullName: citizen.fullName,
+        phone: citizen.phone,
+        email: citizen.email,
+        selfieUrl: citizen.selfieUrl
+      },
+      remarks: isDistrictOverridden
+        ? `Manually routed by citizen to ${assignedDistrict.shortName} (GPS detected ${autoDetectedDistrict.shortName}).`
+        : `Auto-routed via GPS municipal boundary lookup (${assignedDistrict.region}).`,
+      resolutionNote: ''
+    };
+
+    if (isOffline) {
+      onQueueOffline(newTicket);
+      setLastSubmittedTicket({ ...newTicket, queuedOffline: true });
+    } else {
+      onSubmitOnline(newTicket);
+      setLastSubmittedTicket({ ...newTicket, queuedOffline: false });
+    }
+  };
+
+  if (lastSubmittedTicket) {
+    return (
+      <div className="p-5 flex-1 flex flex-col justify-between">
+        <div className="space-y-4">
+          <div
+            className={`p-4 border ${
+              lastSubmittedTicket.queuedOffline
+                ? 'bg-amber-50 border-amber-400'
+                : 'bg-emerald-50 border-emerald-400'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {lastSubmittedTicket.queuedOffline ? (
+                <WifiOff className="w-5 h-5 text-amber-700" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+              )}
+              <span className="font-mono text-xs font-bold uppercase">
+                {lastSubmittedTicket.queuedOffline
+                  ? 'SAVED IN OFFLINE INDEXEDDB QUEUE'
+                  : 'TRANSMITTED TO DPWH DISTRICT SERVER'}
+              </span>
+            </div>
+            <h2 className="text-lg font-bold text-[#0F172A] mt-2 font-mono">
+              {lastSubmittedTicket.id}
+            </h2>
+            <p className="text-xs text-slate-700 mt-1">
+              {lastSubmittedTicket.queuedOffline
+                ? 'No cellular data detected. Your geo-tagged report will sync automatically once connection returns.'
+                : `Routed directly to ${lastSubmittedTicket.districtName}. Receipt sent to ${citizen.email}.`}
+            </p>
+          </div>
+
+          <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+            <div className="text-[11px] font-mono text-slate-500 uppercase">
+              WATERMARKED EVIDENCE ATTACHED
+            </div>
+            <img
+              src={lastSubmittedTicket.photoUrl}
+              alt="Submitted geo-tagged evidence"
+              className="w-full border border-[#0F172A]"
+            />
+            <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div>
+                <span className="text-slate-500 block text-[11px]">Destination Office:</span>
+                <span className="font-bold text-[#0F172A]">
+                  {lastSubmittedTicket.districtName}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[11px]">Coordinates:</span>
+                <span className="font-mono text-[#0F172A]">
+                  {lastSubmittedTicket.lat.toFixed(4)}°N, {lastSubmittedTicket.lng.toFixed(4)}°E
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-4 border-t border-[#E2E8F0]">
+          <button
+            type="button"
+            onClick={onSwitchToAdmin}
+            className="w-full h-12 bg-[#0F172A] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Monitor className="w-4 h-4" />
+            <span>Inspect in DPWH Office Monitor</span>
+          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLastSubmittedTicket(null);
+                setCapturedPhotoUrl(null);
+                setDescription('');
+              }}
+              className="h-11 bg-white border border-[#CBD5E1] text-[#0F172A] font-semibold text-xs cursor-pointer"
+            >
+              Submit Another Report
+            </button>
+            <button
+              type="button"
+              onClick={onViewTickets}
+              className="h-11 bg-[#1E3A8A] text-white font-semibold text-xs cursor-pointer"
+            >
+              View My Tickets
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmitIncident} className="p-4 space-y-5 flex-1 flex flex-col">
+      {/* 1. GPS LOCATION TELEMETRY & SIMULATOR */}
+      <section className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <Compass className="w-4 h-4 text-[#1E3A8A]" />
+            <span className="text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+              GPS Telemetry Lock
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={detectLiveDeviceGPS}
+            disabled={isLocating}
+            className="text-[11px] font-mono font-bold text-[#1E3A8A] flex items-center gap-1 underline cursor-pointer"
+          >
+            <RefreshCw className={`w-3 h-3 ${isLocating ? 'animate-spin' : ''}`} />
+            <span>{isLocating ? 'Locating...' : 'Use Device GPS'}</span>
+          </button>
+        </div>
+
+        <div className="bg-white border border-[#CBD5E1] p-2.5 font-mono text-xs space-y-1">
+          <div className="flex justify-between">
+            <span className="text-slate-500">COORDINATES:</span>
+            <span className="font-bold text-[#0F172A]">
+              {gpsCoords.lat.toFixed(6)}° N, {gpsCoords.lng.toFixed(6)}° E
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">MUNICIPALITY:</span>
+            <span className="font-bold text-[#0F172A]">
+              {gpsCoords.barangay}, {gpsCoords.municipality}
+            </span>
+          </div>
+        </div>
+
+        {/* Location Simulator Dropdown Grouped by Philippine Region */}
+        <div>
+          <label className="block text-[11px] font-mono text-slate-500 mb-1">
+            TEST NATIONWIDE GPS PRESET (LUZON • VISAYAS • MINDANAO):
+          </label>
+          <select
+            value={selectedPresetId}
+            onChange={(e) => handleSelectLocationPreset(e.target.value)}
+            className="w-full h-10 px-2.5 text-xs font-medium bg-white border border-[#CBD5E1] text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+          >
+            {Array.from(new Set(LOCATION_PRESETS.map((p) => p.group))).map((groupName) => (
+              <optgroup key={groupName} label={groupName}>
+                {LOCATION_PRESETS.filter((p) => p.group === groupName).map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      {/* 2. SMART DPWH REGIONAL & DISTRICT ROUTING + 2-TIER MANUAL OVERRIDE */}
+      <section className="border border-[#1E3A8A] bg-blue-50/40 p-3 space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[#1E3A8A]" />
+              <span className="text-[11px] font-mono font-bold uppercase text-[#1E3A8A]">
+                {isDistrictOverridden
+                  ? 'MANUALLY OVERRIDDEN DPWH BRANCH'
+                  : `AUTO-DETECTED • ${assignedDistrict.region.toUpperCase()}`}
+              </span>
+            </div>
+            <p className="text-sm font-bold text-[#0F172A] mt-1">{assignedDistrict.name}</p>
+            <p className="text-[11px] text-slate-600 font-mono mt-0.5">
+              HQ: {assignedDistrict.hq}
+            </p>
+          </div>
+        </div>
+
+        {isDistrictOverridden && (
+          <div className="text-[11px] font-mono bg-amber-50 border border-amber-300 text-amber-900 px-2 py-1">
+            GPS matched {autoDetectedDistrict.shortName}, overridden by user.
+          </div>
+        )}
+
+        {/* 2-Tier Nationwide Manual Override Toggle & Region/DEO Selector */}
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowDistrictSelector((prev) => !prev)}
+            className="w-full h-9 px-3 bg-white border border-[#CBD5E1] hover:border-[#0F172A] text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer"
+          >
+            <span>Change Assigned Region / DPWH Branch (All 17 Regions)</span>
+            <ChevronDown
+              className={`w-4 h-4 transition-transform ${showDistrictSelector ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showDistrictSelector && (
+            <div className="mt-1.5 border border-[#0F172A] bg-white p-2.5 space-y-2">
+              {/* Tier 1: Region Filter across all 17 Philippine Regions */}
+              <div>
+                <label className="block font-mono text-[10px] font-bold text-slate-500 uppercase mb-1">
+                  1. Filter by DPWH Regional Office:
+                </label>
+                <select
+                  value={overrideRegionFilter}
+                  onChange={(e) => setOverrideRegionFilter(e.target.value)}
+                  className="w-full h-8 px-2 text-xs font-semibold bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A] focus:outline-none"
+                >
+                  <option value="ALL">All 17 Philippine Regions (Nationwide)</option>
+                  {DPWH_REGIONS.map((reg) => (
+                    <option key={reg.id} value={reg.id}>
+                      {reg.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Tier 2: Searchable District Engineering Office / Branch */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                <input
+                  type="text"
+                  value={districtSearch}
+                  onChange={(e) => setDistrictSearch(e.target.value)}
+                  placeholder="Search city, municipality, or DEO (e.g., Iba, Cebu, Davao, QC)..."
+                  className="w-full h-8 pl-8 pr-2 text-xs border border-[#CBD5E1] focus:outline-none"
+                />
+              </div>
+
+              <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-200">
+                {filteredDistricts.length === 0 ? (
+                  <div className="p-3 text-xs text-slate-500 text-center">
+                    No matching District Engineering Office found.
+                  </div>
+                ) : (
+                  filteredDistricts.map((dist) => (
+                    <button
+                      key={dist.id}
+                      type="button"
+                      onClick={() => {
+                        setManualDistrictId(dist.id);
+                        setShowDistrictSelector(false);
+                      }}
+                      className={`w-full text-left p-2 text-xs hover:bg-slate-100 flex items-center justify-between cursor-pointer ${
+                        assignedDistrict.id === dist.id ? 'bg-blue-50 font-bold text-[#1E3A8A]' : ''
+                      }`}
+                    >
+                      <div className="pr-2">
+                        <div className="font-mono text-[10px] text-slate-500">{dist.region}</div>
+                        <div>{dist.name}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          Covers: {dist.municipalities.slice(0, 4).join(', ')}
+                        </div>
+                      </div>
+                      {assignedDistrict.id === dist.id && <Check className="w-4 h-4 shrink-0" />}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3. GEO-WATERMARKED INCIDENT CAMERA CAPTURE */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+            Geo-Tagged Incident Photo *
+          </label>
+          <span className="font-mono text-[10px] text-slate-500">AUTO-WATERMARK ON</span>
+        </div>
+
+        <div className="border border-[#CBD5E1] bg-[#F8FAFC] p-3">
+          {capturedPhotoUrl ? (
+            <div className="space-y-2">
+              <img
+                src={capturedPhotoUrl}
+                alt="Geo-watermarked road complaint"
+                className="w-full border border-[#0F172A]"
+              />
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-[11px] text-emerald-800 font-semibold">
+                  ✓ GPS + TIMESTAMP + DEO BURNED INTO IMAGE
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCapturedPhotoUrl(null)}
+                  className="text-[#1E3A8A] font-semibold underline cursor-pointer"
+                >
+                  Retake Photo
+                </button>
+              </div>
+            </div>
+          ) : rearCamActive ? (
+            <div className="space-y-2">
+              <div className="relative bg-black border border-[#0F172A] overflow-hidden">
+                <video
+                  ref={rearVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full aspect-[4/3] object-cover"
+                />
+                <div className="absolute bottom-0 inset-x-0 bg-black/85 text-amber-300 font-mono text-[10px] px-2.5 py-1.5">
+                  LIVE GPS OVERLAY: {gpsCoords.lat.toFixed(5)}°N, {gpsCoords.lng.toFixed(5)}°E •{' '}
+                  {assignedDistrict.shortName}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={stopRearCamera}
+                  className="h-11 bg-white border border-[#CBD5E1] text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={captureLiveIncidentPhoto}
+                  className="h-11 bg-[#1E3A8A] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" /> Snap & Geo-Tag
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="py-4 text-center space-y-2.5">
+              <p className="text-xs text-slate-600">
+                Capture road damage or drainage obstruction. Coordinates & DPWH branch are
+                permanently stamped onto the image.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <button
+                  type="button"
+                  onClick={startRearCamera}
+                  className="h-11 px-4 bg-[#1E3A8A] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" /> Open Rear Camera
+                </button>
+                <button
+                  type="button"
+                  onClick={captureSampleFieldPhoto}
+                  className="h-11 px-3 bg-white border border-[#0F172A] text-[#0F172A] text-xs font-mono font-semibold cursor-pointer"
+                >
+                  Capture Sample Field Hazard
+                </button>
+              </div>
+              {rearCamError && (
+                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-300 p-2 text-left">
+                  {rearCamError}
+                </p>
+              )}
+            </div>
+          )}
+          <canvas ref={rearCanvasRef} className="hidden" />
+        </div>
+      </section>
+
+      {/* 4. STRUCTURED INCIDENT CLASSIFICATION */}
+      <section className="space-y-3">
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Infrastructure Defect Category *
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-2.5 py-2 text-xs font-medium border text-left cursor-pointer ${
+                  category === cat
+                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                    : 'bg-white text-slate-700 border-[#CBD5E1] hover:border-[#0F172A]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Passability & Hazard Severity *
+          </label>
+          <div className="grid grid-cols-3 gap-1.5">
+            {SEVERITIES.map((sev) => (
+              <button
+                key={sev.id}
+                type="button"
+                onClick={() => setSeverity(sev.id)}
+                className={`p-2 text-[11px] font-bold border text-center cursor-pointer ${
+                  severity === sev.id
+                    ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
+                    : 'bg-white text-slate-700 border-[#CBD5E1]'
+                }`}
+              >
+                {sev.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wide text-[#0F172A] mb-1.5">
+            Field Observations & Landmark Details *
+          </label>
+          <textarea
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe exact lane affected, approximate dimensions, and nearest kilometer post or landmark..."
+            className="w-full p-2.5 text-xs bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+          />
+        </div>
+      </section>
+
+      {formError && (
+        <div className="p-2.5 bg-red-50 border border-red-300 text-xs font-medium text-red-800">
+          {formError}
+        </div>
+      )}
+
+      {/* Bottom Thumb-Zone Action */}
+      <div className="pt-2 border-t border-[#E2E8F0] mt-auto">
+        <button
+          type="submit"
+          className="w-full h-12 bg-[#1E3A8A] hover:bg-[#172554] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>
+            {isOffline
+              ? 'Save to Offline Queue'
+              : `Transmit Report to ${assignedDistrict.shortName}`}
+          </span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ============================================================================
+// CITIZEN TICKET TRACKER & OFFLINE QUEUE INSPECTOR
+// ============================================================================
+
+function CitizenTicketTracker({ complaints, offlineQueue, onNewReport, onSwitchToAdmin }) {
+  const [ticketSearch, setTicketSearch] = useState('');
+
+  const visibleTickets = useMemo(() => {
+    const q = ticketSearch.trim().toLowerCase();
+    if (!q) return complaints;
+    return complaints.filter(
+      (c) =>
+        c.id.toLowerCase().includes(q) ||
+        c.locationText.toLowerCase().includes(q) ||
+        c.districtName.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q)
+    );
+  }, [complaints, ticketSearch]);
+
+  return (
+    <div className="p-4 space-y-4 flex-1 flex flex-col">
+      {/* Offline Pending Sync Alert */}
+      {offlineQueue.length > 0 && (
+        <div className="bg-amber-50 border border-amber-400 p-3 space-y-1">
+          <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-950">
+            <WifiOff className="w-4 h-4 text-amber-700" />
+            <span>{offlineQueue.length} REPORT(S) QUEUED OFFLINE</span>
+          </div>
+          <p className="text-xs text-amber-900">
+            Toggle the top-right status badge back to ONLINE to automatically dispatch queued
+            reports to their assigned DPWH District Engineering Offices.
+          </p>
+        </div>
+      )}
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+        <input
+          type="text"
+          value={ticketSearch}
+          onChange={(e) => setTicketSearch(e.target.value)}
+          placeholder="Filter by Ticket ID, municipality, or DEO..."
+          className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+        />
+      </div>
+
+      {/* Ticket Feed */}
+      <div className="space-y-3 flex-1 overflow-y-auto max-h-[520px]">
+        {visibleTickets.map((ticket) => (
+          <div
+            key={ticket.id}
+            className="border border-[#E2E8F0] bg-white p-3 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-bold text-[#1E3A8A]">{ticket.id}</span>
+              <StatusBadge status={ticket.status} />
+            </div>
+
+            <div className="flex gap-3">
+              <img
+                src={ticket.photoUrl}
+                alt={ticket.category}
+                className="w-24 h-20 object-cover border border-[#0F172A] shrink-0"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-xs font-bold text-[#0F172A]">{ticket.category}</div>
+                <div className="text-[11px] text-slate-600 truncate">{ticket.locationText}</div>
+                <div className="font-mono text-[10px] text-slate-500 truncate">
+                  DEO: {ticket.districtName}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-2 text-[11px] text-slate-700">
+              <span className="font-mono font-bold text-[#0F172A]">DPWH UPDATE: </span>
+              {ticket.status === 'Resolved' && ticket.resolutionNote
+                ? ticket.resolutionNote
+                : ticket.remarks}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Bottom Actions */}
+      <div className="pt-3 border-t border-[#E2E8F0] grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onNewReport}
+          className="h-11 bg-[#1E3A8A] text-white text-xs font-bold cursor-pointer"
+        >
+          + New Geo-Report
+        </button>
+        <button
+          type="button"
+          onClick={onSwitchToAdmin}
+          className="h-11 bg-[#0F172A] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Monitor className="w-3.5 h-3.5" />
+          <span>Office Monitor</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MODULE 3: NATIONWIDE DPWH OFFICE MONITORING & DISPATCH BACKEND (ADMIN)
+// ============================================================================
+
+function AdminOperationsDashboard({ complaints, onUpdateTicket }) {
+  // Hierarchical Jurisdiction Filters: Central Office (ALL) -> Regional Office (17 Regions) -> Specific DEO
+  const [selectedRegionFilter, setSelectedRegionFilter] = useState('ALL');
+  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTicketId, setSelectedTicketId] = useState(complaints[0]?.id || null);
+  const [kycModalCitizen, setKycModalCitizen] = useState(null);
+
+  // Engineer Inspector Form State
+  const [remarkDraft, setRemarkDraft] = useState('');
+  const [resolutionDraft, setResolutionDraft] = useState('');
+
+  // Available DEOs scoped by selected Region
+  const availableDistrictsInRegion = useMemo(() => {
+    if (selectedRegionFilter === 'ALL') return DPWH_DISTRICTS;
+    return DPWH_DISTRICTS.filter((d) => d.regionId === selectedRegionFilter);
+  }, [selectedRegionFilter]);
+
+  // Reset DEO filter if user switches Region
+  const handleRegionFilterChange = (newRegionId) => {
+    setSelectedRegionFilter(newRegionId);
+    setSelectedDistrictFilter('ALL');
+  };
+
+  // Filtered Complaints
+  const filteredComplaints = useMemo(() => {
+    return complaints.filter((item) => {
+      const matchesRegion =
+        selectedRegionFilter === 'ALL' || item.regionId === selectedRegionFilter;
+      const matchesDistrict =
+        selectedDistrictFilter === 'ALL' || item.districtId === selectedDistrictFilter;
+      const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.id.toLowerCase().includes(q) ||
+        item.locationText.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.districtName.toLowerCase().includes(q) ||
+        item.citizen.fullName.toLowerCase().includes(q);
+      return matchesRegion && matchesDistrict && matchesStatus && matchesSearch;
+    });
+  }, [complaints, selectedRegionFilter, selectedDistrictFilter, statusFilter, searchQuery]);
+
+  const activeTicket = useMemo(() => {
+    return (
+      filteredComplaints.find((c) => c.id === selectedTicketId) ||
+      filteredComplaints[0] ||
+      null
+    );
+  }, [filteredComplaints, selectedTicketId]);
+
+  useEffect(() => {
+    if (activeTicket) {
+      setRemarkDraft(activeTicket.remarks || '');
+      setResolutionDraft(activeTicket.resolutionNote || '');
+    }
+  }, [activeTicket]);
+
+  // KPI Counts scoped to current Region / DEO filter
+  const kpiMetrics = useMemo(() => {
+    const scoped = complaints.filter((c) => {
+      const regOk = selectedRegionFilter === 'ALL' || c.regionId === selectedRegionFilter;
+      const deoOk = selectedDistrictFilter === 'ALL' || c.districtId === selectedDistrictFilter;
+      return regOk && deoOk;
+    });
+
+    return {
+      total: scoped.length,
+      pending: scoped.filter((c) => c.status === 'Submitted' || c.status === 'Verified').length,
+      dispatched: scoped.filter((c) => c.status === 'Crew Dispatched').length,
+      resolved: scoped.filter((c) => c.status === 'Resolved').length
+    };
+  }, [complaints, selectedRegionFilter, selectedDistrictFilter]);
+
+  const handleStatusTransition = (newStatus) => {
+    if (!activeTicket) return;
+    onUpdateTicket(activeTicket.id, {
+      status: newStatus,
+      remarks: remarkDraft.trim() || activeTicket.remarks,
+      resolutionNote:
+        newStatus === 'Resolved'
+          ? resolutionDraft.trim() || 'Field repair verified and closed by District Maintenance.'
+          : resolutionDraft.trim()
+    });
+  };
+
+  // Export filtered DEO / Regional tickets to CSV for official DPWH reporting
+  const handleExportCSV = () => {
+    const headers = [
+      'Ticket ID',
+      'Region',
+      'District Engineering Office',
+      'Category',
+      'Severity',
+      'Location',
+      'Latitude',
+      'Longitude',
+      'Status',
+      'Submitted At',
+      'Complainant Name',
+      'Complainant Phone',
+      'Remarks'
+    ];
+    const rows = filteredComplaints.map((c) => [
+      c.id,
+      c.regionId,
+      `"${c.districtName.replace(/"/g, '""')}"`,
+      `"${c.category}"`,
+      c.severity.toUpperCase(),
+      `"${c.locationText.replace(/"/g, '""')}"`,
+      c.lat.toFixed(6),
+      c.lng.toFixed(6),
+      c.status,
+      `"${c.submittedAt}"`,
+      `"${c.citizen.fullName.replace(/"/g, '""')}"`,
+      `"${c.citizen.phone}"`,
+      `"${(c.remarks || '').replace(/"/g, '""')}"`
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `DPWH_Complaints_${selectedRegionFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Download geo-watermarked image evidence for official engineering dossier
+  const handleDownloadEvidence = (ticket) => {
+    if (!ticket?.photoUrl) return;
+    const a = document.createElement('a');
+    a.href = ticket.photoUrl;
+    a.download = `${ticket.id}_GEO_EVIDENCE.jpg`;
+    a.click();
+  };
+
+  return (
+    <div className="flex-1 flex flex-col max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 gap-5">
+      {/* =====================================================================
+          OPERATIONS CONTROL HEADER & HIERARCHICAL JURISDICTION SWITCHER
+      ===================================================================== */}
+      <div className="bg-white border border-[#E2E8F0] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 bg-[#0F172A] text-white">
+              OFFICE MONITORING CONSOLE
+            </span>
+            <span className="font-mono text-xs text-slate-500">
+              REPUBLIC OF THE PHILIPPINES • ALL 17 REGIONS
+            </span>
+          </div>
+          <h1 className="text-lg sm:text-xl font-bold text-[#0F172A] mt-1">
+            DPWH Central, Regional & District Office — Complaint Triage & Dispatch
+          </h1>
+        </div>
+
+        {/* Hierarchical Jurisdiction Selector: Region -> District Engineering Office + CSV Export */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
+          <div>
+            <label className="block font-mono text-[10px] font-bold text-slate-500 uppercase mb-0.5">
+              1. Regional Office Scope
+            </label>
+            <select
+              value={selectedRegionFilter}
+              onChange={(e) => handleRegionFilterChange(e.target.value)}
+              className="h-10 px-3 text-xs font-bold bg-[#F8FAFC] border border-[#0F172A] text-[#0F172A] focus:outline-none w-full sm:w-60"
+            >
+              <option value="ALL">Central Office (All 17 Regions)</option>
+              {DPWH_REGIONS.map((reg) => (
+                <option key={reg.id} value={reg.id}>
+                  {reg.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-mono text-[10px] font-bold text-slate-500 uppercase mb-0.5">
+              2. District Engineering Office (DEO)
+            </label>
+            <select
+              value={selectedDistrictFilter}
+              onChange={(e) => setSelectedDistrictFilter(e.target.value)}
+              className="h-10 px-3 text-xs font-bold bg-[#F8FAFC] border border-[#0F172A] text-[#0F172A] focus:outline-none w-full sm:w-64"
+            >
+              <option value="ALL">
+                {selectedRegionFilter === 'ALL'
+                  ? 'All District Engineering Offices Nationwide'
+                  : `All DEOs in ${selectedRegionFilter}`}
+              </option>
+              {availableDistrictsInRegion.map((dist) => (
+                <option key={dist.id} value={dist.id}>
+                  {dist.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="h-10 px-3 bg-[#1E3A8A] hover:bg-[#172554] text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            title="Download scoped complaints log as CSV spreadsheet"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          KPI SUMMARY STRIP (HIGH-CONTRAST TABULAR METRICS)
+      ===================================================================== */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white border border-[#E2E8F0] p-4">
+          <div className="text-xs font-mono uppercase text-slate-500">Total Scoped Tickets</div>
+          <div className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] mt-1">
+            {kpiMetrics.total}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Geo-tagged & KYC verified</div>
+        </div>
+
+        <div className="bg-white border border-[#E2E8F0] p-4 border-l-4 border-l-red-600">
+          <div className="text-xs font-mono uppercase text-red-700 font-bold">
+            Unassigned / Pending
+          </div>
+          <div className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] mt-1">
+            {kpiMetrics.pending}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Requires crew dispatch</div>
+        </div>
+
+        <div className="bg-white border border-[#E2E8F0] p-4 border-l-4 border-l-[#D97706]">
+          <div className="text-xs font-mono uppercase text-amber-700 font-bold">
+            Crew Dispatched
+          </div>
+          <div className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] mt-1">
+            {kpiMetrics.dispatched}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Active field maintenance</div>
+        </div>
+
+        <div className="bg-white border border-[#E2E8F0] p-4 border-l-4 border-l-emerald-600">
+          <div className="text-xs font-mono uppercase text-emerald-700 font-bold">
+            Resolved & Closed
+          </div>
+          <div className="text-2xl sm:text-3xl font-mono font-bold text-[#0F172A] mt-1">
+            {kpiMetrics.resolved}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-1">Verified road passability</div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          SPLIT-SCREEN TRIAGE WORKSPACE (LEFT: QUEUE | RIGHT: MAP & INSPECTOR)
+      ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
+        {/* LEFT PANEL: FILTERABLE COMPLAINT QUEUE (5 COLS) */}
+        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] flex flex-col">
+          {/* Filter & Search Bar */}
+          <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Ticket ID, municipality, or complainant..."
+                className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              {['ALL', 'Submitted', 'Verified', 'Crew Dispatched', 'Resolved'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2 py-1 text-[11px] font-mono font-semibold border cursor-pointer ${
+                    statusFilter === st
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-slate-600 border-[#CBD5E1] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Ticket Queue List */}
+          <div className="divide-y divide-[#E2E8F0] max-h-[680px] overflow-y-auto">
+            {filteredComplaints.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No complaints match the active DEO and status filters.
+              </div>
+            ) : (
+              filteredComplaints.map((ticket) => {
+                const isSelected = activeTicket?.id === ticket.id;
+                const sevObj = SEVERITIES.find((s) => s.id === ticket.severity) || SEVERITIES[0];
+
+                return (
+                  <div
+                    key={ticket.id}
+                    onClick={() => setSelectedTicketId(ticket.id)}
+                    className={`p-3.5 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-blue-50/70 border-l-4 border-l-[#1E3A8A]'
+                        : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="font-mono text-xs font-bold text-[#1E3A8A]">
+                        {ticket.id}
+                      </span>
+                      <StatusBadge status={ticket.status} />
+                    </div>
+
+                    <div className="flex gap-3">
+                      <img
+                        src={ticket.photoUrl}
+                        alt={ticket.category}
+                        className="w-24 h-20 object-cover border border-[#0F172A] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-xs font-bold text-[#0F172A] truncate">
+                          {ticket.category}
+                        </div>
+                        <div className="text-[11px] text-slate-600 flex items-center gap-1 truncate">
+                          <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
+                          <span className="truncate">{ticket.locationText}</span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <span
+                            className={`text-[10px] font-mono px-1.5 py-0.2 border ${sevObj.badgeBg}`}
+                          >
+                            {sevObj.label}
+                          </span>
+                          {ticket.status !== 'Resolved' && (
+                            <span className="text-[10px] font-mono text-slate-600 flex items-center gap-0.5">
+                              <Clock className="w-3 h-3" /> SLA: {ticket.slaHoursRemaining}h
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer Row: District & Verified Citizen KYC Trigger */}
+                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <span className="font-mono text-slate-500 truncate max-w-[210px]">
+                        {ticket.districtName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setKycModalCitizen(ticket.citizen);
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline cursor-pointer"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>{ticket.citizen.fullName.split(' ')[0]}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT PANEL: INTERACTIVE PHILIPPINE ARCHIPELAGO MAP + TICKET INSPECTOR (7 COLS) */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Interactive Nationwide Philippine GIS Coordinate Map */}
+          <div className="bg-white border border-[#E2E8F0]">
+            <div className="px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-[#1E3A8A]" />
+                <span className="text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+                  Philippine National Highway Network GIS Plot (Luzon • Visayas • Mindanao)
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] font-mono">
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 bg-red-600 inline-block" /> Pending
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 bg-[#D97706] inline-block" /> Dispatched
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 bg-emerald-600 inline-block" /> Resolved
+                </span>
+              </div>
+            </div>
+
+            {/* Clean Technical Vector GIS Map of the Philippine Archipelago */}
+            <div className="relative w-full h-[310px] bg-[#DBEAFE] overflow-hidden select-none">
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="w-full h-full"
+                aria-label="Philippine Archipelago GIS Map"
+              >
+                {/* Sea Background */}
+                <rect x="0" y="0" width="100" height="100" fill="#DBEAFE" />
+
+                {/* Latitude / Longitude Technical Grid Lines */}
+                {[20, 40, 60, 80].map((pos) => (
+                  <g key={pos}>
+                    <line
+                      x1={pos}
+                      y1="0"
+                      x2={pos}
+                      y2="100"
+                      stroke="#BFDBFE"
+                      strokeWidth="0.3"
+                    />
+                    <line
+                      x1="0"
+                      y1={pos}
+                      x2="100"
+                      y2={pos}
+                      stroke="#BFDBFE"
+                      strokeWidth="0.3"
+                    />
+                  </g>
+                ))}
+
+                {/* LUZON MAINLAND POLYGON */}
+                <polygon
+                  points="42,7 53,8 55,24 51,38 56,45 66,50 64,55 55,51 47,49 44,44 39,39 38,32 41,22"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+
+                {/* MINDORO & PALAWAN POLYGONS (MIMAROPA) */}
+                <polygon
+                  points="42,50 46,51 46,56 42,55"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+                <polygon
+                  points="26,73 36,61 38,63 28,75"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+
+                {/* VISAYAS ISLAND CLUSTERS (PANAY, NEGROS, CEBU, BOHOL, LEYTE, SAMAR) */}
+                <polygon
+                  points="52,60 57,59 57,65 52,64"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+                <polygon
+                  points="58,64 62,64 61,71 58,70"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+                <polygon
+                  points="63,63 65,63 64,70 62,70"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+                <polygon
+                  points="70,56 77,55 77,64 71,65"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+
+                {/* MINDANAO MAINLAND POLYGON */}
+                <polygon
+                  points="50,86 58,78 66,77 75,73 79,78 78,89 71,93 63,89 55,87"
+                  fill="#F8FAFC"
+                  stroke="#94A3B8"
+                  strokeWidth="0.5"
+                />
+
+                {/* Maharlika Highway (AH26) Spine */}
+                <polyline
+                  points="43,11 52,14 46,42 63,51 73,61 76,76 76,86"
+                  fill="none"
+                  stroke="#CBD5E1"
+                  strokeWidth="0.7"
+                  strokeDasharray="1.2,1.2"
+                />
+
+                {/* Island Group Labels */}
+                <text x="10" y="25" fontSize="2.7" fill="#1E3A8A" fontWeight="bold" fontFamily="monospace">
+                  LUZON (NCR, CAR, R1-R5)
+                </text>
+                <text x="10" y="59" fontSize="2.7" fill="#1E3A8A" fontWeight="bold" fontFamily="monospace">
+                  VISAYAS (R6, R7, R8)
+                </text>
+                <text x="10" y="84" fontSize="2.7" fill="#1E3A8A" fontWeight="bold" fontFamily="monospace">
+                  MINDANAO (R9-R13, BARMM)
+                </text>
+              </svg>
+
+              {/* Interactive Nationwide Geolocation Pins */}
+              {filteredComplaints.map((ticket) => {
+                const isSelected = activeTicket?.id === ticket.id;
+                const pinColor =
+                  ticket.status === 'Resolved'
+                    ? 'bg-emerald-600'
+                    : ticket.status === 'Crew Dispatched'
+                    ? 'bg-[#D97706]'
+                    : 'bg-red-600';
+
+                return (
+                  <button
+                    key={ticket.id}
+                    type="button"
+                    onClick={() => setSelectedTicketId(ticket.id)}
+                    style={{ left: `${ticket.mapX}%`, top: `${ticket.mapY}%` }}
+                    className={`-translate-x-1/2 -translate-y-1/2 absolute group cursor-pointer focus:outline-none ${
+                      isSelected ? 'z-20' : 'z-10'
+                    }`}
+                    title={`${ticket.id} — ${ticket.locationText}`}
+                  >
+                    <div
+                      className={`px-1.5 py-0.5 font-mono text-[10px] font-bold text-white border border-[#0F172A] flex items-center gap-1 whitespace-nowrap ${pinColor} ${
+                        isSelected ? 'ring-2 ring-[#0F172A] scale-110' : ''
+                      }`}
+                    >
+                      <span>{ticket.municipality}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Detailed Ticket Inspector & Engineering Dispatch Panel */}
+          {activeTicket ? (
+            <div className="bg-white border border-[#E2E8F0] p-4 space-y-4">
+              {/* Inspector Header */}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-[#1E3A8A]">
+                      {activeTicket.id}
+                    </span>
+                    <StatusBadge status={activeTicket.status} />
+                    {activeTicket.isOverridden && (
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-amber-50 border border-amber-300 text-amber-900">
+                        MANUAL DEO OVERRIDE
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-base font-bold text-[#0F172A] mt-1">
+                    {activeTicket.category} — {activeTicket.locationText}
+                  </h2>
+                </div>
+
+                {/* Complainant KYC Verification Card */}
+                <button
+                  type="button"
+                  onClick={() => setKycModalCitizen(activeTicket.citizen)}
+                  className="flex items-center gap-2.5 bg-[#F8FAFC] hover:bg-slate-100 border border-[#CBD5E1] px-3 py-1.5 text-left cursor-pointer"
+                >
+                  <img
+                    src={activeTicket.citizen.selfieUrl}
+                    alt={activeTicket.citizen.fullName}
+                    className="w-9 h-9 object-cover border border-[#0F172A]"
+                  />
+                  <div>
+                    <div className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
+                      <span>{activeTicket.citizen.fullName}</span>
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-600">
+                      {activeTicket.citizen.phone}
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Watermarked Photo Evidence + Field Telemetry */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-7 space-y-2">
+                  <img
+                    src={activeTicket.photoUrl}
+                    alt="Geo-tagged complaint evidence"
+                    className="w-full border border-[#0F172A]"
+                  />
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-600">
+                    <span>EXIF / CANVAS TELEMETRY VERIFIED</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadEvidence(activeTicket)}
+                      className="inline-flex items-center gap-1 font-bold text-[#1E3A8A] hover:underline cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Watermarked JPG</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="md:col-span-5 space-y-3 text-xs">
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3 space-y-2">
+                    <div>
+                      <span className="font-mono text-[10px] text-slate-500 uppercase block">
+                        Assigned Engineering Office
+                      </span>
+                      <span className="font-bold text-[#0F172A]">
+                        {activeTicket.districtName}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-mono text-[10px] text-slate-500 uppercase block">
+                        Exact GPS Telemetry
+                      </span>
+                      <span className="font-mono text-[#0F172A]">
+                        {activeTicket.lat.toFixed(6)}° N, {activeTicket.lng.toFixed(6)}° E
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-mono text-[10px] text-slate-500 uppercase block">
+                        Timestamp (PHT)
+                      </span>
+                      <span className="font-mono text-[#0F172A]">{activeTicket.submittedAt}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="font-mono text-[10px] text-slate-500 uppercase block mb-1">
+                      Citizen Field Description
+                    </span>
+                    <p className="text-xs text-slate-800 leading-relaxed bg-white border border-[#E2E8F0] p-2.5">
+                      {activeTicket.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Engineering Dispatch & Status Workflow Actions */}
+              <div className="border-t border-[#E2E8F0] pt-3 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[11px] font-bold text-[#0F172A] mb-1">
+                      ENGINEER INSPECTION REMARKS
+                    </label>
+                    <input
+                      type="text"
+                      value={remarkDraft}
+                      onChange={(e) => setRemarkDraft(e.target.value)}
+                      placeholder="Add crew assignment or inspection note..."
+                      className="w-full h-9 px-2.5 text-xs bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] font-bold text-[#0F172A] mb-1">
+                      RESOLUTION / COMPLETION PROOF NOTE
+                    </label>
+                    <input
+                      type="text"
+                      value={resolutionDraft}
+                      onChange={(e) => setResolutionDraft(e.target.value)}
+                      placeholder="Required when marking ticket Resolved..."
+                      className="w-full h-9 px-2.5 text-xs bg-white border border-[#CBD5E1] focus:border-[#1E3A8A] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="font-mono text-[11px] text-slate-500">
+                    WORKFLOW TRANSITION:
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStatusTransition('Verified')}
+                      className="h-9 px-3 bg-white hover:bg-slate-100 border border-[#0F172A] text-[#0F172A] text-xs font-bold cursor-pointer"
+                    >
+                      1. Verify Report
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStatusTransition('Crew Dispatched')}
+                      className="h-9 px-3 bg-[#D97706] hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <HardHat className="w-3.5 h-3.5" />
+                      <span>2. Dispatch Maintenance Crew</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStatusTransition('Resolved')}
+                      className="h-9 px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>3. Mark Resolved</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* =====================================================================
+          COMPLAINANT KYC VERIFICATION MODAL
+      ===================================================================== */}
+      {kycModalCitizen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+          onClick={() => setKycModalCitizen(null)}
+        >
+          <div
+            className="bg-white border border-[#0F172A] max-w-md w-full p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-700" />
+                <h3 className="font-bold text-sm text-[#0F172A]">
+                  Verified Complainant KYC Dossier
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKycModalCitizen(null)}
+                className="p-1 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <img
+                src={kycModalCitizen.selfieUrl}
+                alt={kycModalCitizen.fullName}
+                className="w-28 h-28 object-cover border border-[#0F172A]"
+              />
+              <div className="space-y-2 text-xs">
+                <div>
+                  <span className="font-mono text-[10px] text-slate-500 block">FULL NAME</span>
+                  <span className="font-bold text-sm text-[#0F172A]">
+                    {kycModalCitizen.fullName}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] text-slate-500 block">
+                    VERIFIED PH MOBILE
+                  </span>
+                  <span className="font-mono font-semibold text-[#0F172A]">
+                    {kycModalCitizen.phone}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] text-slate-500 block">
+                    REGISTERED EMAIL
+                  </span>
+                  <span className="font-mono text-[#0F172A]">{kycModalCitizen.email}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-emerald-50 border border-emerald-300 p-2.5 text-[11px] font-mono text-emerald-900">
+              STATUS: Live front-camera liveness capture & Philippine mobile carrier format
+              verified at submission.
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// SHARED STATUS BADGE COMPONENT
+// ============================================================================
+
+function StatusBadge({ status }) {
+  const styles = {
+    Submitted: 'bg-red-50 text-red-800 border-red-300',
+    Verified: 'bg-blue-50 text-[#1E3A8A] border-blue-300',
+    'Crew Dispatched': 'bg-amber-50 text-amber-900 border-amber-400',
+    Resolved: 'bg-emerald-50 text-emerald-800 border-emerald-300'
+  };
+
+  return (
+    <span
+      className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 border ${
+        styles[status] || styles.Submitted
+      }`}
+    >
+      {status}
+    </span>
+  );
+}

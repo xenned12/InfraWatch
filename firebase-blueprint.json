@@ -1,0 +1,334 @@
+{
+  "entities": {
+    "CitizenProfile": {
+      "title": "CitizenProfile",
+      "description": "Verified complainant KYC profile tied 1:1 to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the citizen."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Full legal name of the verified citizen."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^(\\+63 ?9[0-9]{2} ?[0-9]{3} ?[0-9]{4}|09[0-9]{9})$",
+          "description": "Validated Philippine mobile number."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified Google account email address."
+        },
+        "selfieUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 140000,
+          "description": "Bounded compressed JPEG data URL of the timestamped KYC selfie."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "description": "Human-readable PHT verification timestamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the citizen profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the citizen profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "phone",
+        "email",
+        "selfieUrl",
+        "verifiedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OfficerProfile": {
+      "title": "OfficerProfile",
+      "description": "Authorized DPWH monitoring and dispatch officer record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the DPWH officer."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Full name and title of the DPWH officer."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified officer email address."
+        },
+        "regionScope": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Assigned DPWH region ID or ALL for Central Office."
+        },
+        "districtScope": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_\\-]+$",
+          "description": "Assigned DPWH District Engineering Office ID or ALL."
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Display title describing the officer jurisdiction."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "officer"],
+          "description": "RBAC role within the DPWH Office Monitor Console."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the officer account is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the officer record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the officer record was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "regionScope",
+        "districtScope",
+        "roleTitle",
+        "role",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintTicket": {
+      "title": "ComplaintTicket",
+      "description": "Geo-tagged DPWH infrastructure complaint submitted by a verified citizen and triaged by DPWH officers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Official DPWH ticket reference code."
+        },
+        "citizenUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the submitting citizen."
+        },
+        "regionId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "description": "DPWH Region ID."
+        },
+        "districtId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Assigned DPWH District Engineering Office ID."
+        },
+        "districtName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Full assigned DPWH District Engineering Office name."
+        },
+        "autoDetectedDistrictName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "GPS auto-detected DPWH District Engineering Office name."
+        },
+        "isOverridden": {
+          "type": "boolean",
+          "description": "Whether the citizen manually overrode the auto-detected DEO."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Infrastructure defect category."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Road passability and hazard severity level."
+        },
+        "locationText": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240,
+          "description": "Formatted street, barangay, municipality, and province location."
+        },
+        "municipality": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "City or municipality where the defect is located."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "mapX": {
+          "type": "number",
+          "description": "Normalized Philippines map X coordinate."
+        },
+        "mapY": {
+          "type": "number",
+          "description": "Normalized Philippines map Y coordinate."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500,
+          "description": "Citizen field observations and nearest landmarks."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Verified", "Crew Dispatched", "Resolved"],
+          "description": "Current DPWH dispatch workflow status."
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "description": "Human-readable PHT submission timestamp."
+        },
+        "slaHoursRemaining": {
+          "type": "number",
+          "description": "Initial target SLA hours based on severity."
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 360000,
+          "description": "Bounded compressed JPEG data URL with burned-in GPS telemetry watermark."
+        },
+        "citizen": {
+          "type": "object",
+          "description": "Embedded complainant KYC summary snapshot for officer inspection."
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Official DPWH routing or dispatch remarks."
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Field repair completion and closure proof note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the complaint was filed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the complaint was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "citizenUid",
+        "regionId",
+        "districtId",
+        "districtName",
+        "autoDetectedDistrictName",
+        "isOverridden",
+        "category",
+        "severity",
+        "locationText",
+        "municipality",
+        "lat",
+        "lng",
+        "mapX",
+        "mapY",
+        "description",
+        "status",
+        "submittedAt",
+        "slaHoursRemaining",
+        "photoUrl",
+        "citizen",
+        "remarks",
+        "resolutionNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/citizens/{citizenUid}": {
+      "schema": {
+        "$ref": "#/entities/CitizenProfile"
+      },
+      "description": "Private KYC profiles for verified Citizen Field Reporter users, keyed by Firebase Auth UID."
+    },
+    "/officers/{officerUid}": {
+      "schema": {
+        "$ref": "#/entities/OfficerProfile"
+      },
+      "description": "Authorized DPWH Central, Regional, and District monitoring officers, keyed by Firebase Auth UID."
+    },
+    "/complaints/{complaintId}": {
+      "schema": {
+        "$ref": "#/entities/ComplaintTicket"
+      },
+      "description": "Geo-tagged DPWH infrastructure complaints shared in real time between Citizen Field Reporter and DPWH Office Monitor."
+    }
+  }
+}

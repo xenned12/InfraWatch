@@ -1,0 +1,36 @@
+{
+  "firestore": {
+    "database": "ai-studio-dpwhinfrawatchph-6c8efdeb-8df2-4d93-af55-ce9fa1ae142a",
+    "rules": "firestore.rules"
+  },
+  "hosting": [
+    {
+      "target": "citizen",
+      "public": "dist",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/citizen.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/sw.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        }
+      ]
+    },
+    {
+      "target": "office",
+      "public": "dist",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/office.html"
+        }
+      ]
+    }
+  ]
+}

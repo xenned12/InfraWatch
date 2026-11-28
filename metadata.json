@@ -1,0 +1,11 @@
+{
+  "name": "DPWH Infra-Watch PH",
+  "description": "Nationwide Philippine DPWH Infrastructure & Road Complaint Monitoring PWA with Citizen KYC, Geo-Tagged Photo Telemetry, Smart District Routing, and Office Dispatch Console.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

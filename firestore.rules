@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'xenned12@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/officers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/officers/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/officers/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isOfficer() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/officers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/officers/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidCitizenProfile(data, citizenUid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'phone', 'email', 'selfieUrl', 'verifiedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'phone', 'email', 'selfieUrl', 'verifiedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == citizenUid && data.uid == request.auth.uid &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20 &&
+        data.phone.matches('^(\\+63 ?9[0-9]{2} ?[0-9]{3} ?[0-9]{4}|09[0-9]{9})$') &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.selfieUrl is string && data.selfieUrl.size() >= 20 && data.selfieUrl.size() <= 140000 &&
+        data.verifiedAt is string && data.verifiedAt.size() >= 4 && data.verifiedAt.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOfficerProfile(data, officerUid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'regionScope', 'districtScope',
+          'roleTitle', 'role', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'regionScope', 'districtScope',
+          'roleTitle', 'role', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == officerUid &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.regionScope is string && data.regionScope.size() >= 2 && data.regionScope.size() <= 32 &&
+        data.regionScope.matches('^[A-Z0-9_\\-]+$') &&
+        data.districtScope is string && data.districtScope.size() >= 2 && data.districtScope.size() <= 64 &&
+        data.districtScope.matches('^[A-Za-z0-9_\\-]+$') &&
+        data.roleTitle is string && data.roleTitle.size() >= 3 && data.roleTitle.size() <= 120 &&
+        data.role in ['admin', 'officer'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmbeddedCitizen(c) {
+      return c is map &&
+        c.keys().hasAll(['fullName', 'phone', 'email', 'selfieUrl']) &&
+        c.keys().hasOnly(['fullName', 'phone', 'email', 'selfieUrl']) &&
+        c.fullName is string && c.fullName.size() >= 3 && c.fullName.size() <= 120 &&
+        c.phone is string && c.phone.size() >= 10 && c.phone.size() <= 20 &&
+        c.phone.matches('^(\\+63 ?9[0-9]{2} ?[0-9]{3} ?[0-9]{4}|09[0-9]{9})$') &&
+        c.email is string && c.email.size() >= 5 && c.email.size() <= 160 &&
+        c.selfieUrl is string && c.selfieUrl.size() >= 20 && c.selfieUrl.size() <= 140000;
+    }
+
+    function isValidComplaint(data, complaintId) {
+      return data.keys().hasAll([
+          'id', 'citizenUid', 'regionId', 'districtId', 'districtName',
+          'autoDetectedDistrictName', 'isOverridden', 'category', 'severity',
+          'locationText', 'municipality', 'lat', 'lng', 'mapX', 'mapY',
+          'description', 'status', 'submittedAt', 'slaHoursRemaining',
+          'photoUrl', 'citizen', 'remarks', 'resolutionNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'citizenUid', 'regionId', 'districtId', 'districtName',
+          'autoDetectedDistrictName', 'isOverridden', 'category', 'severity',
+          'locationText', 'municipality', 'lat', 'lng', 'mapX', 'mapY',
+          'description', 'status', 'submittedAt', 'slaHoursRemaining',
+          'photoUrl', 'citizen', 'remarks', 'resolutionNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == complaintId &&
+        data.id.size() >= 5 && data.id.size() <= 64 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.citizenUid is string && data.citizenUid.size() >= 1 && data.citizenUid.size() <= 128 &&
+        data.citizenUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.regionId is string && data.regionId.size() >= 2 && data.regionId.size() <= 32 &&
+        data.districtId is string && data.districtId.size() >= 2 && data.districtId.size() <= 64 &&
+        data.districtName is string && data.districtName.size() >= 3 && data.districtName.size() <= 160 &&
+        data.autoDetectedDistrictName is string && data.autoDetectedDistrictName.size() >= 3 && data.autoDetectedDistrictName.size() <= 160 &&
+        data.isOverridden is bool &&
+        data.category is string && data.category.size() >= 3 && data.category.size() <= 140 &&
+        data.severity in ['low', 'medium', 'high'] &&
+        data.locationText is string && data.locationText.size() >= 2 && data.locationText.size() <= 240 &&
+        data.municipality is string && data.municipality.size() >= 2 && data.municipality.size() <= 120 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.mapX is number &&
+        data.mapY is number &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1500 &&
+        data.status in ['Submitted', 'Verified', 'Crew Dispatched', 'Resolved'] &&
+        data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.slaHoursRemaining is number && data.slaHoursRemaining >= 0 && data.slaHoursRemaining <= 720 &&
+        data.photoUrl is string && data.photoUrl.size() >= 20 && data.photoUrl.size() <= 360000 &&
+        isValidEmbeddedCitizen(data.citizen) &&
+        data.remarks is string && data.remarks.size() <= 600 &&
+        data.resolutionNote is string && data.resolutionNote.size() <= 600 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function complaintImmutableFieldsUnchanged() {
+      return incoming().id == existing().id &&
+        incoming().citizenUid == existing().citizenUid &&
+        incoming().regionId == existing().regionId &&
+        incoming().districtId == existing().districtId &&
+        incoming().districtName == existing().districtName &&
+        incoming().autoDetectedDistrictName == existing().autoDetectedDistrictName &&
+        incoming().isOverridden == existing().isOverridden &&
+        incoming().category == existing().category &&
+        incoming().severity == existing().severity &&
+        incoming().locationText == existing().locationText &&
+        incoming().municipality == existing().municipality &&
+        incoming().lat == existing().lat &&
+        incoming().lng == existing().lng &&
+        incoming().mapX == existing().mapX &&
+        incoming().mapY == existing().mapY &&
+        incoming().description == existing().description &&
+        incoming().submittedAt == existing().submittedAt &&
+        incoming().slaHoursRemaining == existing().slaHoursRemaining &&
+        incoming().photoUrl == existing().photoUrl &&
+        incoming().citizen == existing().citizen &&
+        incoming().createdAt == existing().createdAt;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /citizens/{citizenUid} (Strict PII Isolation)
+    // -------------------------------------------------------------------------
+    match /citizens/{citizenUid} {
+      allow get: if isSignedIn() && isValidId(citizenUid) && (
+        isOwner(citizenUid) || isOfficer()
+      );
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(citizenUid) &&
+        isOwner(citizenUid) &&
+        isValidCitizenProfile(incoming(), citizenUid) &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(citizenUid) &&
+        isOwner(citizenUid) &&
+        isValidCitizenProfile(incoming(), citizenUid) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'selfieUrl', 'verifiedAt', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /officers/{officerUid} (Admin-Managed Officer Directory)
+    // -------------------------------------------------------------------------
+    match /officers/{officerUid} {
+      allow get: if isSignedIn() && isValidId(officerUid) && (
+        isOwner(officerUid) || isAdmin()
+      );
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(officerUid) &&
+        isValidOfficerProfile(incoming(), officerUid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(officerUid) &&
+        isValidOfficerProfile(incoming(), officerUid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'regionScope', 'districtScope', 'roleTitle', 'role', 'active', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(officerUid) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /complaints/{complaintId} (Geo-Tagged Infrastructure Reports)
+    // -------------------------------------------------------------------------
+    match /complaints/{complaintId} {
+      allow get: if isSignedIn() && isValidId(complaintId) && (
+        existing().citizenUid == request.auth.uid || isOfficer()
+      );
+
+      allow list: if isSignedIn() && (
+        existing().citizenUid == request.auth.uid || isOfficer()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(complaintId) &&
+        isValidComplaint(incoming(), complaintId) &&
+        incoming().citizenUid == request.auth.uid &&
+        incoming().citizen.email == request.auth.token.email &&
+        incoming().status == 'Submitted' &&
+        incoming().resolutionNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/citizens/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(complaintId) &&
+        isValidComplaint(incoming(), complaintId) &&
+        complaintImmutableFieldsUnchanged() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'remarks', 'resolutionNote', 'updatedAt'
+        ]) &&
+        (
+          isAdmin() ||
+          (isOfficer() && existing().status != 'Resolved')
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(complaintId) && isAdmin();
+    }
+  }
+}
