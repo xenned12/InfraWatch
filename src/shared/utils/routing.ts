@@ -1,4 +1,4 @@
-import { DPWH_DISTRICTS } from '../data/districts';
+import { DPWH_DISTRICTS } from '../catalog/districts';
 import { DistrictOffice, SeverityId } from '../types';
 
 /**

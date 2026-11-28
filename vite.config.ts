@@ -14,10 +14,9 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      ...(!isDedicatedOffice
-        ? [
-            VitePWA({
-              registerType: 'autoUpdate',
+      VitePWA({
+        disable: isDedicatedOffice,
+        registerType: 'autoUpdate',
               injectRegister: false,
               includeAssets: [
                 'icon.svg',
@@ -99,9 +98,7 @@ export default defineConfig(() => {
           navigateFallback: 'index.html',
           navigateFallbackAllowlist: [/^\/(?!api\/)/],
         },
-            }),
-          ]
-        : []),
+      }),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

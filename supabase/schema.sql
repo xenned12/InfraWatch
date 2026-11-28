@@ -218,8 +218,21 @@ create trigger trg_complaints_protect_immutable
   execute function public.protect_complaint_immutable_fields();
 
 -- -----------------------------------------------------------------------------
--- 4. Row-Level Security (RLS) Policies
+-- 4. PostgreSQL Privileges & Row-Level Security (RLS) Policies
 -- -----------------------------------------------------------------------------
+revoke all on public.citizens, public.officers, public.complaints from anon;
+
+grant usage on schema public to authenticated;
+grant select, insert, update on public.citizens to authenticated;
+grant select, insert, update, delete on public.officers to authenticated;
+grant select, insert, update, delete on public.complaints to authenticated;
+grant execute on function
+  public.is_dpwh_bootstrapped_admin(),
+  public.is_dpwh_admin(),
+  public.is_dpwh_officer(),
+  public.current_auth_email()
+to authenticated;
+
 alter table public.citizens enable row level security;
 alter table public.officers enable row level security;
 alter table public.complaints enable row level security;

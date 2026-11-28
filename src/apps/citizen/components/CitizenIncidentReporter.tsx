@@ -20,13 +20,13 @@ import {
   Waves,
   Zap
 } from 'lucide-react';
-import { DPWH_DISTRICTS } from '../../../shared/data/districts';
+import { DPWH_DISTRICTS } from '../../../shared/catalog/districts';
 import {
   DEFECT_CATEGORY_ITEMS,
   DefectIconKey,
   SEVERITY_OPTIONS
-} from '../../../shared/data/presets';
-import { DPWH_REGIONS } from '../../../shared/data/regions';
+} from '../../../shared/catalog/presets';
+import { DPWH_REGIONS } from '../../../shared/catalog/regions';
 import { CitizenProfile, ComplaintTicket, GpsTelemetry, SeverityId } from '../../../shared/types';
 import { apiRequest } from '../../../shared/utils/api';
 import {

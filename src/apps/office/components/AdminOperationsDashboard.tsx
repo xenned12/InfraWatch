@@ -9,8 +9,8 @@ import {
   RefreshCw,
   ShieldCheck
 } from 'lucide-react';
-import { DPWH_DISTRICTS } from '../../../shared/data/districts';
-import { DPWH_REGIONS } from '../../../shared/data/regions';
+import { DPWH_DISTRICTS } from '../../../shared/catalog/districts';
+import { DPWH_REGIONS } from '../../../shared/catalog/regions';
 import {
   CitizenProfile,
   ComplaintTicket,

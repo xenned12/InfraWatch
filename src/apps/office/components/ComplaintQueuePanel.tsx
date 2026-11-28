@@ -1,5 +1,5 @@
 import { ChevronRight, Clock, MapPin, Search, ShieldCheck, ZoomIn } from 'lucide-react';
-import { SEVERITY_OPTIONS, TICKET_STATUSES } from '../../../shared/data/presets';
+import { SEVERITY_OPTIONS, TICKET_STATUSES } from '../../../shared/catalog/presets';
 import { CitizenProfile, ComplaintTicket, TicketStatus, TicketStatusFilter } from '../../../shared/types';
 
 interface ComplaintQueuePanelProps {

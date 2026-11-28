@@ -8,7 +8,7 @@ import {
   X,
   ZoomIn
 } from 'lucide-react';
-import { TICKET_STATUSES } from '../../../shared/data/presets';
+import { TICKET_STATUSES } from '../../../shared/catalog/presets';
 import { CitizenProfile, ComplaintTicket, TicketStatus, TicketUpdates } from '../../../shared/types';
 import { downloadEvidenceImage } from '../../../shared/utils/export';
 
